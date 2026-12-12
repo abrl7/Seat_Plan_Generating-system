@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local runtime data (created when the app runs)
+matrix/room_details.db
+matrix/static/excel/*.xlsx
+
+# Editors
+.vscode/
+.idea/
