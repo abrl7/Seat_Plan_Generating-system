@@ -1,16 +1,18 @@
 # macOS
 .DS_Store
 
+# Secrets (database password, keys)
+.env
+
 # Python
 __pycache__/
 *.py[cod]
 .venv/
-venv/
-env/
+.pytest_cache/
 
-# Local runtime data (created when the app runs)
-matrix/room_details.db
-matrix/static/excel/*.xlsx
+# JavaScript
+node_modules/
+dist/
 
 # Editors
 .vscode/
