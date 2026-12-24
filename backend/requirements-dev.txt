@@ -1,0 +1,4 @@
+# Everything the app needs, plus tools used only while developing.
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.18.2
