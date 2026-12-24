@@ -1,0 +1,41 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1c2430;
+  background: #f5f6f8;
+}
+
+main {
+  max-width: 28rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 0.5rem;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.875rem 1rem;
+}
+
+li + li {
+  border-top: 1px solid #d9dde3;
+}
+
+.status-ok {
+  color: #176b3a;
+}
+
+.status-unavailable {
+  color: #b3261e;
+}
