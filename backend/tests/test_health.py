@@ -19,24 +19,24 @@ class BrokenSession:
 
 
 @pytest.fixture
-def client():
+def fake_client():
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
-def test_reports_ok_when_database_answers(client):
+def test_reports_ok_when_database_answers(fake_client):
     app.dependency_overrides[get_db] = WorkingSession
 
-    response = client.get("/api/health")
+    response = fake_client.get("/api/health")
 
     assert response.status_code == 200
     assert response.json() == {"api": "ok", "database": "ok"}
 
 
-def test_reports_unavailable_when_database_is_down(client):
+def test_reports_unavailable_when_database_is_down(fake_client):
     app.dependency_overrides[get_db] = BrokenSession
 
-    response = client.get("/api/health")
+    response = fake_client.get("/api/health")
 
     assert response.status_code == 503
     assert response.json() == {"api": "ok", "database": "unavailable"}
