@@ -4,12 +4,13 @@ from logging.config import fileConfig
 
 from alembic import context
 
+from app import models  # noqa: F401  (loads the tables into Base.metadata)
 from app.config import settings
 from app.database import Base, engine
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Alembic compares these tables with the real database to write migrations.
 target_metadata = Base.metadata
