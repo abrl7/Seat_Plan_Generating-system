@@ -3,8 +3,9 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 0 (project setup).** The app only shows whether the API and
-> database are connected. The features below are planned.
+> **Status: Phase 1.** Admins can manage faculties, departments, courses, batches
+> and sections. Everything else below is planned. There is no login yet, so run
+> the app only on your own computer.
 
 ## Planned features
 
@@ -35,6 +36,12 @@ the password of `postgres`, the admin user from your PostgreSQL installation.
 
 The path is for the macOS installer. If PostgreSQL is on your `PATH`, use just
 `createuser` and `createdb`.
+
+The tests need their own database, so they never touch your real data:
+
+```bash
+/Library/PostgreSQL/19/bin/createdb -h localhost -U postgres -O seatplan -E UTF8 -T template0 seatplan_test
+```
 
 ### 2. Set up the backend
 
@@ -74,7 +81,11 @@ cd frontend && npm run dev
 - App: http://localhost:5173
 - Interactive API docs: http://localhost:8000/docs
 
+After pulling new code, update the database with `alembic upgrade head` again.
+
 ## Checks
+
+The backend tests need PostgreSQL running and the `seatplan_test` database.
 
 ```bash
 cd backend && .venv/bin/python -m pytest
@@ -89,8 +100,9 @@ cd frontend && npm run lint
 | Problem | Fix |
 |---|---|
 | `db_password` error when the backend starts | Create `backend/.env` and set `DB_PASSWORD` |
-| Page says the API is not connected | Start the backend |
-| Page says the database is not connected | Check that PostgreSQL is running and `backend/.env` is correct. The backend terminal shows the reason |
+| Page says the server is not responding properly | Start the backend. If it is running, its terminal shows the reason |
+| `relation "faculties" does not exist` in the backend terminal | Run `alembic upgrade head` |
+| Not sure if the database is connected | Open http://localhost:8000/api/health |
 
 ## Project layout
 
@@ -100,13 +112,19 @@ backend/
     main.py        Creates the API and connects the routers
     config.py      Reads settings from .env
     database.py    Database connection and sessions
-    routers/       API endpoints, one file per area
+    errors.py      Errors that become 404 and 409 responses
+    models/        Database tables
+    schemas/       What the API accepts and returns
+    services/      Rules and database work
+    routers/       API endpoints, one file per table
   alembic/         Database migrations
   tests/
 frontend/
   src/
     api.js         All calls to the backend
-    App.jsx        The page
+    levels.js      Describes the five levels, from faculty to section
+    pages/
+    components/
 docs/
   decisions.md     Why we chose each option
 ```
@@ -131,6 +149,9 @@ Exam (internal or board)
   any student in any building of the university.
 - A super admin manages everything. Faculty admins manage their own faculty.
 
+A course is a full degree such as BE Computer, not a subject. Every batch has at
+least one section, so a new batch starts with Section A.
+
 ## Tech stack
 
 | Part | Choice |
@@ -141,8 +162,8 @@ Exam (internal or board)
 
 ## Build phases
 
-0. Project setup and database connection
-1. Faculties, departments, courses, batches and sections
+0. Project setup and database connection (done)
+1. Faculties, departments, courses, batches and sections (done)
 2. Login and admin roles
 3. Buildings and the classroom editor
 4. Students and CSV import
