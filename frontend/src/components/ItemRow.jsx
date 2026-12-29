@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import ItemForm from './ItemForm.jsx'
 
-export default function ItemRow({ level, item, onOpen, onUpdate, onDelete }) {
+export default function ItemRow({ level, item, canEdit, linkTo, onUpdate, onDelete }) {
   const [mode, setMode] = useState('view') // 'view', 'edit' or 'delete'
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -60,24 +61,26 @@ export default function ItemRow({ level, item, onOpen, onUpdate, onDelete }) {
 
   return (
     <li>
-      {onOpen ? (
-        <button className="open" onClick={() => onOpen(item)}>
+      {linkTo ? (
+        <Link className="open" to={linkTo(item)}>
           {description}
-        </button>
+        </Link>
       ) : (
         <span>{description}</span>
       )}
-      <div className="actions">
-        <button aria-label={`Edit ${description}`} onClick={() => changeMode('edit')}>
-          Edit
-        </button>
-        <button
-          aria-label={`Delete ${description}`}
-          onClick={() => changeMode('delete')}
-        >
-          Delete
-        </button>
-      </div>
+      {canEdit && (
+        <div className="actions">
+          <button aria-label={`Edit ${description}`} onClick={() => changeMode('edit')}>
+            Edit
+          </button>
+          <button
+            aria-label={`Delete ${description}`}
+            onClick={() => changeMode('delete')}
+          >
+            Delete
+          </button>
+        </div>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
