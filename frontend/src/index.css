@@ -93,7 +93,13 @@ a {
 }
 
 .topbar .who {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
   margin-left: auto;
+}
+
+.topbar .who span {
   color: var(--muted);
 }
 

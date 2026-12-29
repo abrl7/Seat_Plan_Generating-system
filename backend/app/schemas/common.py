@@ -7,6 +7,17 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
+# Saved in capitals, so "bce" and "BCE" count as the same code.
+Code = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_upper=True,
+        min_length=1,
+        max_length=20,
+        pattern=r"^[A-Za-z0-9-]+$",
+    ),
+]
 # The largest number a PostgreSQL integer column can hold.
 MAX_ID = 2_147_483_647
 RowId = Annotated[int, Field(ge=1, le=MAX_ID)]

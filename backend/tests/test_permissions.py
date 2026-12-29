@@ -6,7 +6,15 @@ from conftest import PASSWORD
 from app.models import Role
 from app.services.users import create_user
 
-LEVELS = ["faculties", "departments", "courses", "batches", "sections"]
+LEVELS = [
+    "faculties",
+    "departments",
+    "courses",
+    "batches",
+    "sections",
+    "buildings",
+    "rooms",
+]
 
 
 def build_faculty(client, code):
@@ -26,6 +34,10 @@ def build_faculty(client, code):
     )
     ids["batches"] = create("batches", course_id=ids["courses"], intake_year=2023)
     ids["sections"] = create("sections", batch_id=ids["batches"], name="B")
+    ids["buildings"] = create(
+        "buildings", faculty_id=ids["faculties"], name="B", code="B"
+    )
+    ids["rooms"] = create("rooms", building_id=ids["buildings"], name="101", floor=1)
     return ids
 
 
@@ -84,6 +96,8 @@ def test_cannot_change_or_delete_in_another_faculty(admin_a, client, b, path):
         ("courses", "departments", "department_id", {"name": "N", "code": "N"}),
         ("batches", "courses", "course_id", {"intake_year": 2024}),
         ("sections", "batches", "batch_id", {"name": "N"}),
+        ("buildings", "faculties", "faculty_id", {"name": "N", "code": "N"}),
+        ("rooms", "buildings", "building_id", {"name": "N", "floor": 0}),
     ],
 )
 def test_can_add_edit_and_delete_only_in_own_faculty(
