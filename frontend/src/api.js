@@ -1,4 +1,12 @@
 // All calls to the backend live here, so pages don't repeat fetch code.
+// The browser adds the login cookie to each request by itself.
+
+let onLoggedOut = () => {}
+
+// Lets the app show the login page when any request finds the login has ended.
+export function setLoggedOutHandler(handler) {
+  onLoggedOut = handler
+}
 
 async function request(path, { method = 'GET', body } = {}) {
   let response
@@ -12,6 +20,7 @@ async function request(path, { method = 'GET', body } = {}) {
     throw new Error("Can't reach the server. Check your connection.")
   }
 
+  if (response.status === 401) onLoggedOut()
   if (!response.ok) throw new Error(await readError(response))
   return response.status === 204 ? null : response.json()
 }
@@ -29,6 +38,8 @@ async function readError(response) {
 export const listItems = (path, filters) =>
   request(`${path}?${new URLSearchParams(filters)}`)
 
+export const getItem = (path, id) => request(`${path}/${id}`)
+
 export const createItem = (path, data) =>
   request(path, { method: 'POST', body: data })
 
@@ -37,3 +48,27 @@ export const updateItem = (path, id, changes) =>
 
 export const deleteItem = (path, id) =>
   request(`${path}/${id}`, { method: 'DELETE' })
+
+export const logIn = (credentials) =>
+  request('auth/login', { method: 'POST', body: credentials })
+
+export const logOut = () => request('auth/logout', { method: 'POST' })
+
+export const changePassword = (passwords) =>
+  request('auth/password', { method: 'POST', body: passwords })
+
+export const resetPassword = (userId, temporaryPassword) =>
+  request(`users/${userId}/reset-password`, {
+    method: 'POST',
+    body: { temporary_password: temporaryPassword },
+  })
+
+// Returns null when nobody is logged in, which is not an error here.
+export async function getMe() {
+  const response = await fetch('/api/auth/me').catch(() => null)
+  if (response?.status === 401) return null
+  if (!response?.ok) {
+    throw new Error('The server is not responding properly. Is the backend running?')
+  }
+  return response.json()
+}

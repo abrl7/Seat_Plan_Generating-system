@@ -1,10 +1,83 @@
+import { useEffect, useState } from 'react'
+import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
+import { getMe, logOut, setLoggedOutHandler } from './api.js'
 import AcademicStructure from './pages/AcademicStructure.jsx'
+import AdminAccounts from './pages/AdminAccounts.jsx'
+import ChangePassword from './pages/ChangePassword.jsx'
+import Login from './pages/Login.jsx'
+import { UserContext } from './useUser.js'
 
 export default function App() {
+  const [user, setUser] = useState(undefined) // undefined: not known yet, null: logged out
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    setLoggedOutHandler(() => setUser(null))
+    getMe().then(setUser, (problem) => setError(problem.message))
+  }, [])
+
+  async function handleLogOut() {
+    try {
+      await logOut()
+      setUser(null)
+      navigate('/')
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+
+  if (user === undefined) {
+    return <main>{error ? <p className="error">{error}</p> : <p>Loading…</p>}</main>
+  }
+
+  // The address stays the same, so after login you land on the page you wanted.
+  if (user === null) return <Login onLogin={setUser} />
+
+  const isSuperAdmin = user.role === 'super_admin'
+  const passwordPage = (
+    <ChangePassword
+      isTemporary={user.must_change_password}
+      onChanged={() => setUser({ ...user, must_change_password: false })}
+    />
+  )
+
+  // Hiding pages here only keeps things tidy. The backend does the real checks.
   return (
-    <main>
-      <h1>Exam Seat Plan Generator</h1>
-      <AcademicStructure />
-    </main>
+    <UserContext value={user}>
+      <main>
+        <header className="topbar">
+          {!user.must_change_password && (
+            <>
+              <NavLink to="/structure">Structure</NavLink>
+              {isSuperAdmin && <NavLink to="/admins">Admins</NavLink>}
+              <NavLink to="/password">Password</NavLink>
+            </>
+          )}
+          <span className="who">{user.full_name}</span>
+          <button onClick={handleLogOut}>Log out</button>
+        </header>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {user.must_change_password ? (
+          passwordPage
+        ) : (
+          <Routes>
+            <Route path="/structure/*" element={<AcademicStructure />} />
+            {isSuperAdmin && (
+              <Route
+                path="/admins"
+                element={<AdminAccounts onOwnAccountChanged={setUser} />}
+              />
+            )}
+            <Route path="/password" element={passwordPage} />
+            <Route path="*" element={<Navigate to="/structure" replace />} />
+          </Routes>
+        )}
+      </main>
+    </UserContext>
   )
 }

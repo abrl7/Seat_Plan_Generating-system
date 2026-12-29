@@ -1,22 +1,48 @@
 """Creates the FastAPI app and connects the routers."""
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.errors import ConflictError, NotFoundError
-from app.routers import batches, courses, departments, faculties, health, sections
+from app.errors import (
+    AppError,
+    BadRequestError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    NotLoggedInError,
+)
+from app.routers import (
+    auth,
+    batches,
+    courses,
+    departments,
+    faculties,
+    health,
+    sections,
+    users,
+)
+from app.routers.common import get_current_user
 
 app = FastAPI(title="Exam Seat Plan Generator")
 
-for module in (health, faculties, departments, courses, batches, sections):
+for module in (health, auth):
     app.include_router(module.router, prefix="/api")
 
+# Everything here needs a login, even if an endpoint forgets to ask for one.
+for module in (users, faculties, departments, courses, batches, sections):
+    app.include_router(
+        module.router, prefix="/api", dependencies=[Depends(get_current_user)]
+    )
 
-@app.exception_handler(NotFoundError)
-def handle_not_found(request: Request, error: NotFoundError) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, status.HTTP_404_NOT_FOUND)
+STATUS_CODES = {
+    BadRequestError: 400,
+    NotLoggedInError: 401,
+    ForbiddenError: 403,
+    NotFoundError: 404,
+    ConflictError: 409,
+}
 
 
-@app.exception_handler(ConflictError)
-def handle_conflict(request: Request, error: ConflictError) -> JSONResponse:
-    return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
+@app.exception_handler(AppError)
+def handle_app_error(request: Request, error: AppError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, STATUS_CODES[type(error)])
