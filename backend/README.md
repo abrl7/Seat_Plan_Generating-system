@@ -1,0 +1,310 @@
+# Backend guide
+
+The API and database for the Exam Seat Plan Generator. This guide is for coming
+back after a break. For the whole project and first-time setup on a new computer,
+see the [main README](../README.md). For why things are the way they are, see
+[docs/decisions.md](../docs/decisions.md).
+
+**Every command here runs from the `backend/` folder.** `.venv/bin/` in front of a
+command uses this project's own Python packages, so there is nothing to activate.
+
+- [Start the app](#start-the-app)
+- [Admin accounts](#admin-accounts)
+- [Everyday commands](#everyday-commands)
+- [Settings](#settings)
+- [How the code is organised](#how-the-code-is-organised)
+- [Rules to remember](#rules-to-remember)
+- [Database tables](#database-tables)
+- [API endpoints](#api-endpoints)
+- [How to add or change something](#how-to-add-or-change-something)
+- [Tests](#tests)
+- [Troubleshooting](#troubleshooting)
+
+## Start the app
+
+PostgreSQL must be running. It normally starts with your Mac.
+
+```bash
+.venv/bin/uvicorn app.main:app --reload
+```
+
+| Address | What it is |
+|---|---|
+| http://localhost:8000/api/health | Shows whether the API and database work |
+| http://localhost:8000/docs | Try every endpoint. Log in there first with `/api/auth/login` |
+| http://localhost:5173 | The app itself. Start the frontend too: `cd ../frontend && npm run dev` |
+
+After a `git pull`, run these two first. They do nothing if nothing changed.
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/alembic upgrade head
+```
+
+## Admin accounts
+
+There is no sign-up page and no default password.
+
+### Create a super admin
+
+```bash
+.venv/bin/python -m app.create_admin
+```
+
+It asks for an email, a full name and a password of at least 10 characters. The
+password doesn't show while you type. You can run it again to add more.
+
+### Add other admins
+
+Log in as a super admin, open **Admins** and fill in the form. You choose a
+temporary password and give it to them. They must change it at their first login.
+
+### Someone can't log in
+
+| Problem | What to do |
+|---|---|
+| An admin forgot their password | A super admin clicks **Reset password** on the Admins page |
+| Too many wrong passwords | Wait 15 minutes, or reset the password, which also unlocks the account |
+| You forgot your own, and another super admin exists | Ask them to reset it |
+| Every super admin is locked out | Create a new one with the command above and a different email. Log in with it and reset the old account |
+
+Passwords are stored only as hashes, so nobody can look one up, not even in
+pgAdmin.
+
+### Who can do what
+
+| Action | Super admin | Faculty admin |
+|---|---|---|
+| Manage faculties | Yes | No |
+| Manage admin accounts | Yes | No |
+| Manage departments, courses, batches and sections | All faculties | Own faculty only |
+| Change their own password | Yes | Yes |
+
+## Everyday commands
+
+| I want to | Command |
+|---|---|
+| Start the API | `.venv/bin/uvicorn app.main:app --reload` |
+| Create a super admin | `.venv/bin/python -m app.create_admin` |
+| Run all tests | `.venv/bin/python -m pytest` |
+| Run one test file | `.venv/bin/python -m pytest tests/test_auth.py` |
+| Update the database | `.venv/bin/alembic upgrade head` |
+| See which migration the database is on | `.venv/bin/alembic current` |
+| List all migrations | `.venv/bin/alembic history` |
+| Check that the tables match the models | `.venv/bin/alembic check` |
+
+### Back up and restore
+
+Each command asks for the password in `.env`. A backup contains personal data and
+password hashes, so keep it out of the project folder and never commit it.
+
+```bash
+/Library/PostgreSQL/19/bin/pg_dump -h localhost -U seatplan -Fc -f ~/seatplan.backup seatplan
+```
+
+**Restoring replaces the data you have now:**
+
+```bash
+/Library/PostgreSQL/19/bin/pg_restore -h localhost -U seatplan -d seatplan --clean --if-exists ~/seatplan.backup
+```
+
+## Settings
+
+Settings live in `backend/.env`. Git ignores that file, so it exists only on this
+computer. `.env.example` lists every setting. Restart the API after a change.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `DB_PASSWORD` | none, required | Password of the database user |
+| `DB_USER` | `seatplan` | Database user |
+| `DB_NAME` | `seatplan` | Database name |
+| `DB_HOST` | `localhost` | Where PostgreSQL runs |
+| `DB_PORT` | `5432` | PostgreSQL's port |
+| `COOKIE_SECURE` | `true` | `true` sends the login cookie only over HTTPS. Set `false` on your own computer, never on a real server |
+
+**Three different passwords are easy to mix up:**
+
+| Password | Used for |
+|---|---|
+| `postgres` | The PostgreSQL administrator. Needed in pgAdmin and to create databases. The app never uses it |
+| `seatplan` | The app's own database user. This one goes in `.env` |
+| Your admin password | Logging in to the website |
+
+To change the `seatplan` password, use pgAdmin: **Login/Group Roles → seatplan →
+Properties → Definition**. Then update `.env`.
+
+## How the code is organised
+
+A request passes through these layers, and the answer comes back the same way:
+
+```
+Browser → routers/ → services/ → models/ → PostgreSQL
+             ↑
+          schemas/ checks the input and shapes the answer
+```
+
+| Place | Its question |
+|---|---|
+| `app/routers/` | What did the browser ask for? |
+| `app/schemas/` | Is the input valid? |
+| `app/services/` | What should happen, and is it allowed? |
+| `app/models/` | How is it stored? |
+
+**Where does new code go?** If a rule would still apply without a website, for
+example in a script, it belongs in `services/`.
+
+The files worth knowing:
+
+| File | What it does |
+|---|---|
+| `app/main.py` | Creates the app, connects the routers and turns our errors into status codes |
+| `app/routers/common.py` | The checks: logged in, password changed, super admin |
+| `app/services/permissions.py` | Decides which rows an admin can reach. **The most important file for security** |
+| `app/services/auth.py` | Login, logout, the lock and changing a password |
+| `app/services/users.py` | Admin account rules |
+| `app/services/academic.py` | Batch and section rules |
+| `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
+| `app/security.py` | Password hashing and login tokens |
+| `app/database.py` | The database connection |
+
+## Rules to remember
+
+**Structure**
+- A course is a full degree, such as BE Computer. It is not a subject.
+- A new batch gets Section A automatically, and its last section can't be deleted.
+- A course has one batch per year.
+- Something that still has children can't be deleted. The exception is a batch,
+  which takes its sections with it.
+- Codes and section names are saved in capitals. Emails are saved in lowercase.
+
+**Accounts**
+- A faculty admin has exactly one faculty. A super admin has none.
+- Accounts are deactivated, never deleted. Deactivating logs the person out.
+- There is always at least one active super admin.
+- A faculty with admin accounts can't be deleted. Move those admins first.
+- A login lasts 8 hours. Five wrong passwords lock an account for 15 minutes.
+  Both numbers are at the top of `app/services/auth.py`.
+
+**Security**
+- Every endpoint needs a login, except health, login and logout.
+- Rows in another faculty give "not found", so the app doesn't reveal they exist.
+
+## Database tables
+
+```
+faculties → departments → courses → batches → sections
+    └────── users → sessions
+```
+
+| Table | Holds |
+|---|---|
+| `faculties`, `departments`, `courses`, `batches`, `sections` | The university structure. Each stores only its direct parent |
+| `users` | Admin accounts |
+| `sessions` | Who is logged in now. Deleting a row logs that browser out |
+| `alembic_version` | Which migration the database is on. Leave this one alone |
+
+Use pgAdmin to look at data, but not to change tables. Table changes go through
+migrations, or the code and database stop matching.
+
+## API endpoints
+
+`faculties`, `departments`, `courses`, `batches` and `sections` all work the same
+way:
+
+| Request | Does |
+|---|---|
+| `GET /api/departments?faculty_id=1` | List, optionally for one parent |
+| `POST /api/departments` | Create |
+| `GET /api/departments/5` | Show one |
+| `PATCH /api/departments/5` | Change only the fields you send |
+| `DELETE /api/departments/5` | Delete |
+
+The rest:
+
+| Request | Does |
+|---|---|
+| `POST /api/auth/login`, `POST /api/auth/logout` | Log in and out |
+| `GET /api/auth/me` | Who am I? |
+| `POST /api/auth/password` | Change your own password |
+| `GET /api/users`, `POST /api/users` | List and add admins (super admin) |
+| `PATCH /api/users/5` | Change or deactivate an admin (super admin) |
+| `POST /api/users/5/reset-password` | Set a temporary password (super admin) |
+| `GET /api/health` | Is everything running? |
+
+| Status code | Meaning |
+|---|---|
+| 400 | The request makes no sense, such as a faculty admin without a faculty |
+| 401 | Not logged in, or a wrong email or password |
+| 403 | Logged in, but not allowed |
+| 404 | Doesn't exist, or belongs to another faculty |
+| 409 | A duplicate, or still in use |
+| 422 | A field is missing or invalid |
+| 503 | The database isn't available (health check only) |
+
+## How to add or change something
+
+### Change a table
+
+1. Edit the class in `app/models/`.
+2. Let Alembic write the migration:
+   ```bash
+   .venv/bin/alembic revision --autogenerate -m "add phone to users"
+   ```
+3. **Read the new file** in `alembic/versions/`. Alembic can miss things. It sees a
+   renamed column, for example, as one deleted and one added, which loses the data.
+4. Apply it:
+   ```bash
+   .venv/bin/alembic upgrade head
+   ```
+5. Commit the model and the migration together.
+
+`.venv/bin/alembic downgrade -1` undoes the last migration. That deletes any table
+or column it added, **with the data inside**. Never edit a migration that has
+already been merged. Make a new one instead.
+
+### Add a table
+
+Use `departments` as the pattern:
+
+1. Add the model, and import it in `app/models/__init__.py`. Otherwise Alembic
+   won't see it.
+2. Create the migration, as above.
+3. Add its schemas and its router.
+4. If it belongs to a faculty, add it to `PARENTS` in `app/services/permissions.py`.
+5. Add its unique constraints to `DUPLICATE_MESSAGES` in `app/services/crud.py`.
+6. Connect the router in `app/main.py`, in the group that needs a login.
+7. Write tests, including one where an admin of another faculty tries to reach it.
+
+## Tests
+
+The tests use a separate database, `seatplan_test`, and undo every change, so your
+real data is safe. If that database doesn't exist, create it. This asks for the
+`postgres` password:
+
+```bash
+/Library/PostgreSQL/19/bin/createdb -h localhost -U postgres -O seatplan -E UTF8 -T template0 seatplan_test
+```
+
+| File | Checks |
+|---|---|
+| `test_health.py` | The health check |
+| `test_academic.py` | Structure rules |
+| `test_auth.py` | Login, and that no endpoint is open by mistake |
+| `test_users.py` | Admin account rules |
+| `test_permissions.py` | That faculty admins can't reach other faculties |
+
+## Troubleshooting
+
+The Terminal running the API shows the full error. Read its last line first.
+
+| Problem | Fix |
+|---|---|
+| `db_password` `Field required` when starting | `.env` is missing or has no `DB_PASSWORD`. Copy `.env.example` to `.env` if there is none |
+| `password authentication failed for user "seatplan"` | The password in `.env` is wrong. See [Settings](#settings) |
+| `connection refused` on port 5432 | PostgreSQL isn't running |
+| `relation "users" does not exist` | Run `.venv/bin/alembic upgrade head` |
+| `database "seatplan_test" does not exist` | Create it. See [Tests](#tests) |
+| `Address already in use` | The API is already running in another Terminal. Find it with `lsof -i :8000` |
+| `ModuleNotFoundError` | Run `.venv/bin/pip install -r requirements-dev.txt` |
+| `no such file or directory: .venv/bin/...` | You aren't in `backend/`, or `.venv` hasn't been created. See the [main README](../README.md#2-set-up-the-backend) |
+| The login page comes straight back after logging in | Set `COOKIE_SECURE=false` in `.env` and restart the API |
