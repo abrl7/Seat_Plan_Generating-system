@@ -129,3 +129,18 @@ and super admins don't.
 **Why:** it stops programs from trying thousands of passwords.
 **Trade-off:** someone who knows an admin's email can lock them out for a while.
 Limiting attempts by network address can be added in Phase 9.
+
+## 22. Every building belongs to one faculty (2026-12-29)
+**Choice:** `buildings.faculty_id` is required.
+**Why:** each faculty at the university has its own buildings. The existing
+permission rule then covers buildings and rooms with two extra lines.
+**Alternative:** shared buildings, such as a central exam hall. If one appears, we
+must decide who may manage it. Board exams can use any building either way.
+
+## 23. One page for every list (2026-12-29)
+**Choice:** `Explorer.jsx` shows both the university structure and the buildings.
+`levels.js` describes what differs.
+**Why:** listing, adding, editing and deleting work the same everywhere, so a fix
+in one place fixes them all.
+**Alternative:** a page per table, which is easier to customise but repeats code.
+Pages that really differ, such as the classroom editor, will get their own.

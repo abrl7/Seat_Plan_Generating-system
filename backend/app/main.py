@@ -14,10 +14,12 @@ from app.errors import (
 from app.routers import (
     auth,
     batches,
+    buildings,
     courses,
     departments,
     faculties,
     health,
+    rooms,
     sections,
     users,
 )
@@ -29,7 +31,16 @@ for module in (health, auth):
     app.include_router(module.router, prefix="/api")
 
 # Everything here needs a login, even if an endpoint forgets to ask for one.
-for module in (users, faculties, departments, courses, batches, sections):
+for module in (
+    users,
+    faculties,
+    departments,
+    courses,
+    batches,
+    sections,
+    buildings,
+    rooms,
+):
     app.include_router(
         module.router, prefix="/api", dependencies=[Depends(get_current_user)]
     )

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { getMe, logOut, setLoggedOutHandler } from './api.js'
-import AcademicStructure from './pages/AcademicStructure.jsx'
+import { STRUCTURE_LEVELS, VENUE_LEVELS } from './levels.js'
 import AdminAccounts from './pages/AdminAccounts.jsx'
 import ChangePassword from './pages/ChangePassword.jsx'
+import Explorer from './pages/Explorer.jsx'
 import Login from './pages/Login.jsx'
 import { UserContext } from './useUser.js'
 
@@ -50,12 +51,15 @@ export default function App() {
           {!user.must_change_password && (
             <>
               <NavLink to="/structure">Structure</NavLink>
+              <NavLink to="/buildings">Buildings</NavLink>
               {isSuperAdmin && <NavLink to="/admins">Admins</NavLink>}
               <NavLink to="/password">Password</NavLink>
             </>
           )}
-          <span className="who">{user.full_name}</span>
-          <button onClick={handleLogOut}>Log out</button>
+          <div className="who">
+            <span>{user.full_name}</span>
+            <button onClick={handleLogOut}>Log out</button>
+          </div>
         </header>
         {error && (
           <p className="error" role="alert">
@@ -66,7 +70,14 @@ export default function App() {
           passwordPage
         ) : (
           <Routes>
-            <Route path="/structure/*" element={<AcademicStructure />} />
+            <Route
+              path="/structure/*"
+              element={<Explorer basePath="/structure" levels={STRUCTURE_LEVELS} />}
+            />
+            <Route
+              path="/buildings/*"
+              element={<Explorer basePath="/buildings" levels={VENUE_LEVELS} />}
+            />
             {isSuperAdmin && (
               <Route
                 path="/admins"

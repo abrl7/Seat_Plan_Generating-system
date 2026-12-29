@@ -3,9 +3,9 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 2.** Admins can log in and manage faculties, departments,
-> courses, batches and sections. Everything else below is planned. The app isn't
-> ready for a public server until Phase 9.
+> **Status: Phase 3, step 1 of 2.** Admins can log in and manage the university
+> structure, buildings and rooms. The classroom editor is next, and everything
+> else below is planned. The app isn't ready for a public server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -86,6 +86,7 @@ It also lets you back in if every super admin is ever locked out.
 |---|---|---|
 | Manage faculties and admin accounts | Yes | No |
 | Manage departments, courses, batches and sections | All faculties | Own faculty only |
+| Manage buildings and rooms | All faculties | Own faculty only |
 
 - A super admin adds other admins with a temporary password, which must be changed
   at the first login. Forgotten passwords are reset the same way.
@@ -153,7 +154,7 @@ backend/
 frontend/
   src/
     api.js         All calls to the backend
-    levels.js      Describes the five levels, from faculty to section
+    levels.js      Describes the levels, such as faculty, building and room
     pages/
     components/
 docs/
@@ -196,7 +197,7 @@ least one section, so a new batch starts with Section A.
 0. Project setup and database connection (done)
 1. Faculties, departments, courses, batches and sections (done)
 2. Login and admin roles (done)
-3. Buildings and the classroom editor
+3. Buildings and rooms (done), and the classroom editor (next)
 4. Students and CSV import
 5. Exams, exam days and papers
 6. Seating engine

@@ -8,21 +8,10 @@ Each table has three schemas:
 
 from typing import Annotated
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
-from app.schemas.common import Name, ReadModel, RequestModel, RowId
+from app.schemas.common import Code, Name, ReadModel, RequestModel, RowId
 
-# Saved in capitals, so "bce" and "BCE" count as the same code.
-Code = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True,
-        to_upper=True,
-        min_length=1,
-        max_length=20,
-        pattern=r"^[A-Za-z0-9-]+$",
-    ),
-]
 # Wide enough for both AD (2023) and BS (2080) years.
 Year = Annotated[int, Field(ge=1950, le=2150)]
 
