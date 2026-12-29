@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # SecretStr hides the value if settings are ever printed or logged.
     db_password: SecretStr = Field(min_length=1)
 
+    # Safe by default. Only a computer without HTTPS should turn this off.
+    cookie_secure: bool = True
+
     @property
     def database_url(self) -> URL:
         # URL.create handles special characters in the password, such as @ or /.

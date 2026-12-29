@@ -4,7 +4,7 @@ import ItemForm from './ItemForm.jsx'
 import ItemRow from './ItemRow.jsx'
 
 // Lists one level, such as the departments of one faculty.
-export default function ItemList({ level, parentId, onOpen }) {
+export default function ItemList({ level, parentId, canEdit, linkTo }) {
   const [items, setItems] = useState(null) // null means still loading
   const [error, setError] = useState('')
   const [addCount, setAddCount] = useState(0)
@@ -64,15 +64,16 @@ export default function ItemList({ level, parentId, onOpen }) {
         </p>
       )}
       {!items && !error && <p>Loading…</p>}
-      {items?.length === 0 && <p className="hint">Nothing here yet. Add the first one below.</p>}
+      {items?.length === 0 && <p className="hint">Nothing here yet.</p>}
       {items?.length > 0 && (
         <ul className="items">
           {items.map((item) => (
             <ItemRow
               key={item.id}
               level={level}
+              canEdit={canEdit}
               item={item}
-              onOpen={onOpen}
+              linkTo={linkTo}
               onUpdate={handleUpdate}
               onDelete={handleDelete}
             />
@@ -80,15 +81,19 @@ export default function ItemList({ level, parentId, onOpen }) {
         </ul>
       )}
 
-      <h3>Add a {level.singular}</h3>
-      {level.hint && <p className="hint">{level.hint}</p>}
-      {/* A new key makes React build a fresh, empty form after each save. */}
-      <ItemForm
-        key={addCount}
-        fields={level.fields}
-        submitLabel="Add"
-        onSubmit={handleCreate}
-      />
+      {canEdit && (
+        <>
+          <h3>Add a {level.singular}</h3>
+          {level.hint && <p className="hint">{level.hint}</p>}
+          {/* A new key makes React build a fresh, empty form after each save. */}
+          <ItemForm
+            key={addCount}
+            fields={level.fields}
+            submitLabel="Add"
+            onSubmit={handleCreate}
+          />
+        </>
+      )}
     </section>
   )
 }

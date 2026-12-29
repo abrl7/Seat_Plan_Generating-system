@@ -22,6 +22,7 @@ const nameAndCode = (item) => `${item.name} (${item.code})`
 export const LEVELS = [
   {
     path: 'faculties',
+    superAdminOnly: true,
     singular: 'faculty',
     plural: 'Faculties',
     fields: [
