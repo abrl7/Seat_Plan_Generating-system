@@ -1,5 +1,5 @@
-// The five levels of the university structure, from top to bottom.
-// One page shows all of them, and this list says how they differ.
+// The levels that the Explorer page can show, from top to bottom. One page
+// shows all of them, and these lists say how they differ.
 
 const nameField = {
   name: 'name',
@@ -19,18 +19,20 @@ const codeField = {
 
 const nameAndCode = (item) => `${item.name} (${item.code})`
 
-export const LEVELS = [
-  {
-    path: 'faculties',
-    superAdminOnly: true,
-    singular: 'faculty',
-    plural: 'Faculties',
-    fields: [
-      { ...nameField, placeholder: 'School of Engineering' },
-      { ...codeField, placeholder: 'SOE' },
-    ],
-    describe: nameAndCode,
-  },
+const faculty = {
+  path: 'faculties',
+  superAdminOnly: true,
+  singular: 'faculty',
+  plural: 'Faculties',
+  fields: [
+    { ...nameField, placeholder: 'School of Engineering' },
+    { ...codeField, placeholder: 'SOE' },
+  ],
+  describe: nameAndCode,
+}
+
+export const STRUCTURE_LEVELS = [
+  faculty,
   {
     path: 'departments',
     singular: 'department',
@@ -79,5 +81,44 @@ export const LEVELS = [
     parentField: 'batch_id',
     fields: [{ ...codeField, name: 'name', label: 'Section', placeholder: 'B' }],
     describe: (item) => `Section ${item.name}`,
+  },
+]
+
+function describeFloor(floor) {
+  if (floor === 0) return 'ground floor'
+  return floor < 0 ? `basement ${-floor}` : `floor ${floor}`
+}
+
+export const VENUE_LEVELS = [
+  // Faculties are managed on the Structure page. Here you only choose one.
+  { ...faculty, readOnly: true },
+  {
+    path: 'buildings',
+    singular: 'building',
+    plural: 'Buildings',
+    parentField: 'faculty_id',
+    fields: [
+      { ...nameField, placeholder: 'Engineering Block' },
+      { ...codeField, placeholder: 'EB' },
+    ],
+    describe: nameAndCode,
+  },
+  {
+    path: 'rooms',
+    singular: 'room',
+    plural: 'Rooms',
+    parentField: 'building_id',
+    fields: [
+      { ...nameField, label: 'Room', maxLength: 40, placeholder: '101' },
+      {
+        name: 'floor',
+        label: 'Floor (0 is the ground floor)',
+        type: 'number',
+        min: -5,
+        max: 100,
+        placeholder: '1',
+      },
+    ],
+    describe: (item) => `${item.name} (${describeFloor(item.floor)})`,
   },
 ]

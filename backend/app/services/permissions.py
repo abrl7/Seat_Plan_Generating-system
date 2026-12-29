@@ -10,7 +10,17 @@ from sqlalchemy.orm import Session
 
 from app.database import Base
 from app.errors import NotFoundError
-from app.models import Batch, Course, Department, Faculty, Role, Section, User
+from app.models import (
+    Batch,
+    Building,
+    Course,
+    Department,
+    Faculty,
+    Role,
+    Room,
+    Section,
+    User,
+)
 
 # Each table's link to its parent, used to find the faculty a row belongs to.
 PARENTS = {
@@ -18,6 +28,8 @@ PARENTS = {
     Course: (Department, Course.department_id),
     Batch: (Course, Batch.course_id),
     Section: (Batch, Section.batch_id),
+    Building: (Faculty, Building.faculty_id),
+    Room: (Building, Room.building_id),
 }
 
 

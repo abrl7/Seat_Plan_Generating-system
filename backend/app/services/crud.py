@@ -19,6 +19,9 @@ DUPLICATE_MESSAGES = {
     "uq_courses_code": "A course with this code already exists.",
     "uq_batches_course_id_intake_year": "This course already has a batch for this year.",
     "uq_sections_batch_id_name": "This batch already has a section with this name.",
+    "uq_buildings_faculty_id_name": "This faculty already has a building with this name.",
+    "uq_buildings_faculty_id_code": "This faculty already has a building with this code.",
+    "uq_rooms_building_id_name": "This building already has a room with this name.",
     "uq_users_email": "An account with this email already exists.",
 }
 

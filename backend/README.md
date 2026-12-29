@@ -78,6 +78,7 @@ pgAdmin.
 | Manage faculties | Yes | No |
 | Manage admin accounts | Yes | No |
 | Manage departments, courses, batches and sections | All faculties | Own faculty only |
+| Manage buildings and rooms | All faculties | Own faculty only |
 | Change their own password | Yes | Yes |
 
 ## Everyday commands
@@ -175,6 +176,9 @@ The files worth knowing:
 - A course has one batch per year.
 - Something that still has children can't be deleted. The exception is a batch,
   which takes its sections with it.
+- Every building belongs to one faculty. Room names must be unique within a
+  building, but two buildings can both have a room 101.
+- Floor 0 is the ground floor, and basements are below 0.
 - Codes and section names are saved in capitals. Emails are saved in lowercase.
 
 **Accounts**
@@ -193,12 +197,14 @@ The files worth knowing:
 
 ```
 faculties → departments → courses → batches → sections
+    ├────── buildings → rooms
     └────── users → sessions
 ```
 
 | Table | Holds |
 |---|---|
 | `faculties`, `departments`, `courses`, `batches`, `sections` | The university structure. Each stores only its direct parent |
+| `buildings`, `rooms` | Where exams happen |
 | `users` | Admin accounts |
 | `sessions` | Who is logged in now. Deleting a row logs that browser out |
 | `alembic_version` | Which migration the database is on. Leave this one alone |
@@ -208,8 +214,8 @@ migrations, or the code and database stop matching.
 
 ## API endpoints
 
-`faculties`, `departments`, `courses`, `batches` and `sections` all work the same
-way:
+`faculties`, `departments`, `courses`, `batches`, `sections`, `buildings` and
+`rooms` all work the same way:
 
 | Request | Does |
 |---|---|
@@ -289,6 +295,7 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 |---|---|
 | `test_health.py` | The health check |
 | `test_academic.py` | Structure rules |
+| `test_venues.py` | Building and room rules |
 | `test_auth.py` | Login, and that no endpoint is open by mistake |
 | `test_users.py` | Admin account rules |
 | `test_permissions.py` | That faculty admins can't reach other faculties |
