@@ -23,6 +23,10 @@ DUPLICATE_MESSAGES = {
     "uq_buildings_faculty_id_code": "This faculty already has a building with this code.",
     "uq_rooms_building_id_name": "This building already has a room with this name.",
     "uq_benches_room_id_row_number_column_number": "Two benches are in the same position.",
+    # Roll numbers are unique across the university, so the other student can be in
+    # a faculty this admin can't see.
+    "uq_students_roll_number": "Another student at the university has this roll number.",
+    "uq_students_email": "Another student at the university has this email.",
     "uq_users_email": "An account with this email already exists.",
 }
 

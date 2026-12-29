@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 // The form behind every page. Without initial values it adds, with them it edits.
 // A field can have options, which makes it a dropdown, and showIf, which hides
-// it depending on the other values. Hidden fields are not submitted.
+// it depending on the other values. Hidden fields are not submitted. Every field
+// must be filled in, unless it is marked optional.
 export default function ItemForm({ fields, initial, submitLabel, onSubmit, onCancel }) {
   const [values, setValues] = useState(() =>
     Object.fromEntries(fields.map(({ name }) => [name, initial?.[name] ?? ''])),
@@ -77,7 +78,7 @@ function FieldInput({ field, value, onChange }) {
   }
   return (
     <input
-      required
+      required={!field.optional}
       value={value}
       onChange={onChange}
       type={field.type}

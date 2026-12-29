@@ -77,7 +77,7 @@ pgAdmin.
 |---|---|---|
 | Manage faculties | Yes | No |
 | Manage admin accounts | Yes | No |
-| Manage departments, courses, batches and sections | All faculties | Own faculty only |
+| Manage departments, courses, batches, sections and students | All faculties | Own faculty only |
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 | Change their own password | Yes | Yes |
 
@@ -87,6 +87,8 @@ pgAdmin.
 |---|---|
 | Start the API | `.venv/bin/uvicorn app.main:app --reload` |
 | Create a super admin | `.venv/bin/python -m app.create_admin` |
+| Add about 2,000 made-up students | `.venv/bin/python -m app.manage_test_data create` |
+| Remove them again | `.venv/bin/python -m app.manage_test_data remove` |
 | Run all tests | `.venv/bin/python -m pytest` |
 | Run one test file | `.venv/bin/python -m pytest tests/test_auth.py` |
 | Update the database | `.venv/bin/alembic upgrade head` |
@@ -164,6 +166,8 @@ The files worth knowing:
 | `app/services/auth.py` | Login, logout, the lock and changing a password |
 | `app/services/users.py` | Admin account rules |
 | `app/services/academic.py` | Batch and section rules |
+| `app/services/students.py` | Searching students, one page at a time |
+| `app/services/test_data.py` | The made-up students and their Test Faculty |
 | `app/services/layouts.py` | Reading and saving a room's benches |
 | `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
 | `app/security.py` | Password hashing and login tokens |
@@ -177,6 +181,12 @@ The files worth knowing:
 - A course has one batch per year.
 - Something that still has children can't be deleted. The exceptions are a
   batch, which takes its sections with it, and a room, which takes its benches.
+- Roll numbers and emails are unique across the university. Roll numbers are text
+  in capitals, with letters, numbers and `. / _ -`.
+- A student who leaves becomes inactive. Delete only those added by mistake.
+- A batch or section with students can't be deleted.
+- The test data lives in a faculty with the code `TEST`. Removing it stops, and
+  removes nothing, if you added your own students, buildings or admins there.
 - Every building belongs to one faculty. Room names must be unique within a
   building, but two buildings can both have a room 101.
 - Floor 0 is the ground floor, and basements are below 0.
@@ -203,7 +213,7 @@ The files worth knowing:
 ## Database tables
 
 ```
-faculties → departments → courses → batches → sections
+faculties → departments → courses → batches → sections → students
     ├────── buildings → rooms → benches
     └────── users → sessions
 ```
@@ -211,6 +221,7 @@ faculties → departments → courses → batches → sections
 | Table | Holds |
 |---|---|
 | `faculties`, `departments`, `courses`, `batches`, `sections` | The university structure. Each stores only its direct parent |
+| `students` | Roll number, name, email, section and whether they are active |
 | `buildings`, `rooms` | Where exams happen |
 | `benches` | Each bench's position, number of seats and whether it is broken |
 | `users` | Admin accounts |
@@ -233,10 +244,13 @@ migrations, or the code and database stop matching.
 | `PATCH /api/departments/5` | Change only the fields you send |
 | `DELETE /api/departments/5` | Delete |
 
+`students` works like this too, except that its list comes in pages.
+
 The rest:
 
 | Request | Does |
 |---|---|
+| `GET /api/students?search=ram&section_id=5&page=2` | Search students, 50 per page. All three parts are optional |
 | `GET /api/rooms/5/layout` | The room's benches and layout version |
 | `PUT /api/rooms/5/layout` | Replace all benches. Send the version you started from |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Log in and out |
@@ -305,6 +319,7 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 |---|---|
 | `test_health.py` | The health check |
 | `test_academic.py` | Structure rules |
+| `test_students.py` | Student rules, search, pages and the test data |
 | `test_venues.py` | Building and room rules |
 | `test_layouts.py` | Saving bench layouts, including two admins at once |
 | `test_auth.py` | Login, and that no endpoint is open by mistake |

@@ -3,9 +3,10 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 3.** Admins can log in, manage the university structure and
-> buildings, and set up each classroom bench by bench. Everything else below is
-> planned. The app isn't ready for a public server until Phase 9.
+> **Status: Phase 4, step 1 of 2.** Admins can log in, manage the university
+> structure, buildings and students, and set up each classroom bench by bench. CSV
+> import is next, and everything else below is planned. The app isn't ready for a
+> public server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -85,13 +86,34 @@ It also lets you back in if every super admin is ever locked out.
 | Action | Super admin | Faculty admin |
 |---|---|---|
 | Manage faculties and admin accounts | Yes | No |
-| Manage departments, courses, batches and sections | All faculties | Own faculty only |
+| Manage departments, courses, batches, sections and students | All faculties | Own faculty only |
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 
 - A super admin adds other admins with a temporary password, which must be changed
   at the first login. Forgotten passwords are reset the same way.
 - Accounts are deactivated, not deleted.
 - A login lasts 8 hours. Five wrong passwords lock an account for 15 minutes.
+
+## Students
+
+Open **Structure** and go down to a section to add and edit its students. The
+**Students** page searches all students you can reach by roll number or name.
+
+- A roll number is unique across the whole university. Email is optional, but
+  students without one can't be notified.
+- When a student leaves, edit them and set the status to **Left**. Delete only
+  students added by mistake.
+
+**Never put real student lists in this folder.** Git ignores `.csv` and Excel files
+here as a safety net, but keep the real ones somewhere else.
+
+To try the app with about 2,000 made-up students in a separate Test Faculty:
+
+```bash
+cd backend && .venv/bin/python -m app.manage_test_data create
+```
+
+Use `remove` instead of `create` to delete them again.
 
 ## Setting up a classroom
 
@@ -164,6 +186,7 @@ backend/
     errors.py      Errors that become responses such as 404 and 409
     security.py    Password hashing and login tokens
     create_admin.py  Creates a super admin from the Terminal
+    manage_test_data.py  Adds or removes made-up students
     models/        Database tables
     schemas/       What the API accepts and returns
     services/      Rules and database work
@@ -219,7 +242,7 @@ least one section, so a new batch starts with Section A.
 1. Faculties, departments, courses, batches and sections (done)
 2. Login and admin roles (done)
 3. Buildings, rooms and the classroom editor (done)
-4. Students and CSV import
+4. Students (done), and CSV import (next)
 5. Exams, exam days and papers
 6. Seating engine
 7. Review, publish, print and Excel export

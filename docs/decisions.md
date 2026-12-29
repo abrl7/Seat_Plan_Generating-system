@@ -174,3 +174,31 @@ version, the save is refused and the admin chooses which layout to keep.
 without anyone noticing.
 **Alternative:** lock the room while someone edits it. Then a forgotten open tab
 would block everyone.
+
+## 28. Roll numbers are text (2026-12-29)
+**Choice:** `roll_number` is text, saved in capitals and unique across the university.
+**Why:** nobody calculates with it, and as a number `007` would become `7`.
+**Alternative:** use the roll number as the primary key. Then correcting a typo
+would mean changing it in every table that refers to the student.
+
+## 29. Students who leave become inactive (2026-12-29)
+**Choice:** a status instead of deleting. Deleting is only for mistakes.
+**Why:** old seat plans must still show who sat where.
+**Alternative:** always delete, which leaves holes in old plans.
+
+## 30. Students are listed in pages (2026-12-29)
+**Choice:** the API returns 50 students at a time, plus the total.
+**Why:** thousands of rows in one answer are slow to send and to show.
+**Alternative:** continue after the last roll number seen (cursor pagination). It
+stays fast with millions of rows, but can't show "51-100 of 2057" or jump to a page.
+
+## 31. Search reads through all students (2026-12-29)
+**Choice:** a plain "contains" search on roll number and name, without an index.
+**Why:** PostgreSQL reads a few thousand students in milliseconds.
+**Alternative:** a trigram index (`pg_trgm`), worth adding if search becomes slow.
+
+## 32. Test data has its own faculty (2026-12-29)
+**Choice:** a command adds made-up students to a Test Faculty, and can remove it.
+**Why:** they never mix with real students. Their emails use `example.com`, which is
+reserved for examples, so no real person can receive one.
+**Alternative:** fill the existing faculties, which is hard to undo safely.

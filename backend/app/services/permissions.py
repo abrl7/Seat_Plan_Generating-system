@@ -19,6 +19,7 @@ from app.models import (
     Role,
     Room,
     Section,
+    Student,
     User,
 )
 
@@ -28,12 +29,13 @@ PARENTS = {
     Course: (Department, Course.department_id),
     Batch: (Course, Batch.course_id),
     Section: (Batch, Section.batch_id),
+    Student: (Section, Student.section_id),
     Building: (Faculty, Building.faculty_id),
     Room: (Building, Room.building_id),
 }
 
 
-def _allowed[Row: Base](user: User, model: type[Row]) -> Select[tuple[Row]]:
+def allowed[Row: Base](user: User, model: type[Row]) -> Select[tuple[Row]]:
     """A query for every row of this table that the user may reach."""
     query = select(model)
     if user.role == Role.SUPER_ADMIN:
@@ -51,7 +53,7 @@ def list_rows[Row: Base](
     db: Session, user: User, model: type[Row], *, order_by, **filters: int | None
 ) -> list[Row]:
     """Filters that are None are ignored, so callers can pass optional ones."""
-    query = _allowed(user, model).order_by(order_by)
+    query = allowed(user, model).order_by(order_by)
     for name, value in filters.items():
         if value is not None:
             query = query.where(getattr(model, name) == value)
@@ -59,7 +61,7 @@ def list_rows[Row: Base](
 
 
 def get_row[Row: Base](db: Session, user: User, model: type[Row], row_id: int) -> Row:
-    row = db.scalar(_allowed(user, model).where(model.id == row_id))
+    row = db.scalar(allowed(user, model).where(model.id == row_id))
     if row is None:
         raise NotFoundError(f"{model.__name__} not found.")
     return row

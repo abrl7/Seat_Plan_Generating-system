@@ -81,6 +81,7 @@ export const STRUCTURE_LEVELS = [
     parentField: 'batch_id',
     fields: [{ ...codeField, name: 'name', label: 'Section', placeholder: 'B' }],
     describe: (item) => `Section ${item.name}`,
+    hint: 'Open a section to see its students.',
   },
 ]
 

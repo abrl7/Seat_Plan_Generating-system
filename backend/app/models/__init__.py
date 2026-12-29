@@ -2,6 +2,7 @@
 
 from app.models.academic import Batch, Course, Department, Faculty, Section
 from app.models.accounts import LoginSession, Role, User
+from app.models.students import Student
 from app.models.venues import Bench, Building, Room
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "Role",
     "Room",
     "Section",
+    "Student",
     "User",
 ]

@@ -17,3 +17,8 @@ dist/
 # Editors
 .vscode/
 .idea/
+
+# Student lists contain personal data, so they never belong on GitHub
+*.csv
+*.xls
+*.xlsx

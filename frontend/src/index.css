@@ -328,3 +328,37 @@ button[aria-pressed='true'] {
   background: #fbeceb;
   border-color: var(--danger);
 }
+
+.details {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.search input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.add {
+  margin-top: 1rem;
+}
+
+.add summary {
+  padding: 0.5rem 0;
+  color: var(--accent);
+  cursor: pointer;
+}

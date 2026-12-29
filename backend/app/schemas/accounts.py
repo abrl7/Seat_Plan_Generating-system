@@ -2,13 +2,11 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, EmailStr, Field
+from pydantic import Field
 
 from app.models import Role
-from app.schemas.common import Name, ReadModel, RequestModel, RowId
+from app.schemas.common import Email, Name, ReadModel, RequestModel, RowId
 
-# Lowercase, so Ram@x.com and ram@x.com are the same account.
-Email = Annotated[EmailStr, AfterValidator(str.lower)]
 # Length matters more than symbols. The upper limit stops anyone from making the
 # server hash enormous texts.
 NewPassword = Annotated[str, Field(min_length=10, max_length=128)]

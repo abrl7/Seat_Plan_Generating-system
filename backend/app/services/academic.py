@@ -39,4 +39,9 @@ def delete_section(db: Session, section_id: int) -> None:
         raise NotFoundError("Section not found.")
     if count == 1:
         raise ConflictError("A batch needs at least one section.")
-    crud.delete_row(db, Section, section_id, in_use="This section is still in use.")
+    crud.delete_row(
+        db,
+        Section,
+        section_id,
+        in_use="This section still has students. Remove them first.",
+    )

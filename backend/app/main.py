@@ -21,6 +21,7 @@ from app.routers import (
     health,
     rooms,
     sections,
+    students,
     users,
 )
 from app.routers.common import get_current_user
@@ -38,6 +39,7 @@ for module in (
     courses,
     batches,
     sections,
+    students,
     buildings,
     rooms,
 ):

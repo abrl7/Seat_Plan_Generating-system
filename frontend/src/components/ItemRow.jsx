@@ -61,13 +61,10 @@ export default function ItemRow({ level, item, canEdit, linkTo, onUpdate, onDele
 
   return (
     <li>
-      {linkTo ? (
-        <Link className="open" to={linkTo(item)}>
-          {description}
-        </Link>
-      ) : (
-        <span>{description}</span>
-      )}
+      <div className="open">
+        {linkTo ? <Link to={linkTo(item)}>{description}</Link> : description}
+        {level.details && <div className="details">{level.details(item)}</div>}
+      </div>
       {canEdit && (
         <div className="actions">
           <button aria-label={`Edit ${description}`} onClick={() => changeMode('edit')}>

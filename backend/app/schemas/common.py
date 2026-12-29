@@ -2,7 +2,14 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+)
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
@@ -18,6 +25,8 @@ Code = Annotated[
         pattern=r"^[A-Za-z0-9-]+$",
     ),
 ]
+# Lowercase, so Ram@x.com and ram@x.com are the same address.
+Email = Annotated[EmailStr, AfterValidator(str.lower)]
 # The largest number a PostgreSQL integer column can hold.
 MAX_ID = 2_147_483_647
 RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
