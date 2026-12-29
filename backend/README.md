@@ -78,7 +78,7 @@ pgAdmin.
 | Manage faculties | Yes | No |
 | Manage admin accounts | Yes | No |
 | Manage departments, courses, batches and sections | All faculties | Own faculty only |
-| Manage buildings and rooms | All faculties | Own faculty only |
+| Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 | Change their own password | Yes | Yes |
 
 ## Everyday commands
@@ -164,6 +164,7 @@ The files worth knowing:
 | `app/services/auth.py` | Login, logout, the lock and changing a password |
 | `app/services/users.py` | Admin account rules |
 | `app/services/academic.py` | Batch and section rules |
+| `app/services/layouts.py` | Reading and saving a room's benches |
 | `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
 | `app/security.py` | Password hashing and login tokens |
 | `app/database.py` | The database connection |
@@ -174,11 +175,17 @@ The files worth knowing:
 - A course is a full degree, such as BE Computer. It is not a subject.
 - A new batch gets Section A automatically, and its last section can't be deleted.
 - A course has one batch per year.
-- Something that still has children can't be deleted. The exception is a batch,
-  which takes its sections with it.
+- Something that still has children can't be deleted. The exceptions are a
+  batch, which takes its sections with it, and a room, which takes its benches.
 - Every building belongs to one faculty. Room names must be unique within a
   building, but two buildings can both have a room 101.
 - Floor 0 is the ground floor, and basements are below 0.
+- A room has up to 30 rows and 20 columns, and a bench has 1 to 6 seats. These
+  limits are in three places: `app/models/venues.py`, `app/schemas/venues.py` and
+  `frontend/src/layout.js`. Changing them also needs a migration.
+- A position without a bench is a gap. An empty column is an aisle.
+- Saving a layout replaces all benches of the room and raises its
+  `layout_version`. A save based on an older version is refused.
 - Codes and section names are saved in capitals. Emails are saved in lowercase.
 
 **Accounts**
@@ -197,7 +204,7 @@ The files worth knowing:
 
 ```
 faculties → departments → courses → batches → sections
-    ├────── buildings → rooms
+    ├────── buildings → rooms → benches
     └────── users → sessions
 ```
 
@@ -205,6 +212,7 @@ faculties → departments → courses → batches → sections
 |---|---|
 | `faculties`, `departments`, `courses`, `batches`, `sections` | The university structure. Each stores only its direct parent |
 | `buildings`, `rooms` | Where exams happen |
+| `benches` | Each bench's position, number of seats and whether it is broken |
 | `users` | Admin accounts |
 | `sessions` | Who is logged in now. Deleting a row logs that browser out |
 | `alembic_version` | Which migration the database is on. Leave this one alone |
@@ -229,6 +237,8 @@ The rest:
 
 | Request | Does |
 |---|---|
+| `GET /api/rooms/5/layout` | The room's benches and layout version |
+| `PUT /api/rooms/5/layout` | Replace all benches. Send the version you started from |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Log in and out |
 | `GET /api/auth/me` | Who am I? |
 | `POST /api/auth/password` | Change your own password |
@@ -243,7 +253,7 @@ The rest:
 | 401 | Not logged in, or a wrong email or password |
 | 403 | Logged in, but not allowed |
 | 404 | Doesn't exist, or belongs to another faculty |
-| 409 | A duplicate, or still in use |
+| 409 | A duplicate, still in use, or changed by someone else meanwhile |
 | 422 | A field is missing or invalid |
 | 503 | The database isn't available (health check only) |
 
@@ -296,6 +306,7 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_health.py` | The health check |
 | `test_academic.py` | Structure rules |
 | `test_venues.py` | Building and room rules |
+| `test_layouts.py` | Saving bench layouts, including two admins at once |
 | `test_auth.py` | Login, and that no endpoint is open by mistake |
 | `test_users.py` | Admin account rules |
 | `test_permissions.py` | That faculty admins can't reach other faculties |

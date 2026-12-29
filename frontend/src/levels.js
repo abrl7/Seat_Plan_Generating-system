@@ -120,5 +120,7 @@ export const VENUE_LEVELS = [
       },
     ],
     describe: (item) => `${item.name} (${describeFloor(item.floor)})`,
+    hint: 'Open a room to set up its benches.',
+    deleteNote: 'Its bench layout will be deleted too.',
   },
 ]

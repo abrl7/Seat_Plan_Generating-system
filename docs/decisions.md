@@ -144,3 +144,33 @@ must decide who may manage it. Board exams can use any building either way.
 in one place fixes them all.
 **Alternative:** a page per table, which is easier to customise but repeats code.
 Pages that really differ, such as the classroom editor, will get their own.
+
+## 24. Benches with a seat count, not one row per seat (2026-12-29)
+**Choice:** the `benches` table stores each bench's position and number of seats.
+**Why:** benches in one room differ in size. A seat is then "bench A2, seat 3", and
+a unique constraint on bench and seat number can still stop two students from
+getting the same one.
+**Alternative:** a table with one row per seat. It adds thousands of rows and was
+our first plan. Storing the layout as one JSON field would be simpler, but the
+database couldn't refuse two benches in one position.
+
+## 25. Gaps are simply missing benches (2026-12-29)
+**Choice:** a position without a bench is a gap, and an empty column is an aisle.
+**Why:** nothing extra to store. Students on both sides of an aisle are also not
+next to each other in the grid, which is what the seating rules need.
+**Alternative:** store aisles separately.
+
+## 26. The whole layout is saved at once (2026-12-29)
+**Choice:** taps change only the browser's copy. Save replaces all benches in one
+transaction. Unsaved changes are kept in the browser's `localStorage`.
+**Why:** classrooms often have a weak signal, and a half-finished layout is never
+stored.
+**Alternative:** save every tap, which fails whenever the signal does.
+
+## 27. Optimistic locking for layouts (2026-12-29)
+**Choice:** each save sends the version it was based on. If the room has a newer
+version, the save is refused and the admin chooses which layout to keep.
+**Why:** otherwise the second of two admins would wipe out the first one's work
+without anyone noticing.
+**Alternative:** lock the room while someone edits it. Then a forgotten open tab
+would block everyone.

@@ -4,8 +4,14 @@ from fastapi import APIRouter, status
 
 from app.models import Building, Room
 from app.routers.common import CurrentUser, DbSession, FilterId, PathId
-from app.schemas.venues import RoomCreate, RoomRead, RoomUpdate
-from app.services import crud, permissions
+from app.schemas.venues import (
+    LayoutRead,
+    LayoutUpdate,
+    RoomCreate,
+    RoomRead,
+    RoomUpdate,
+)
+from app.services import crud, layouts, permissions
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
 
@@ -43,3 +49,17 @@ def update_room(
 def delete_room(room_id: PathId, user: CurrentUser, db: DbSession) -> None:
     permissions.get_row(db, user, Room, room_id)
     crud.delete_row(db, Room, room_id, in_use="This room is still in use.")
+
+
+@router.get("/{room_id}/layout")
+def get_layout(room_id: PathId, user: CurrentUser, db: DbSession) -> LayoutRead:
+    room = permissions.get_row(db, user, Room, room_id)
+    return layouts.read_layout(db, room)
+
+
+@router.put("/{room_id}/layout")
+def save_layout(
+    room_id: PathId, data: LayoutUpdate, user: CurrentUser, db: DbSession
+) -> LayoutRead:
+    room = permissions.get_row(db, user, Room, room_id)
+    return layouts.save_layout(db, room, data)

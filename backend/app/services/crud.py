@@ -22,6 +22,7 @@ DUPLICATE_MESSAGES = {
     "uq_buildings_faculty_id_name": "This faculty already has a building with this name.",
     "uq_buildings_faculty_id_code": "This faculty already has a building with this code.",
     "uq_rooms_building_id_name": "This building already has a room with this name.",
+    "uq_benches_room_id_row_number_column_number": "Two benches are in the same position.",
     "uq_users_email": "An account with this email already exists.",
 }
 

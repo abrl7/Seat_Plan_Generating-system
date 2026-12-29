@@ -121,3 +121,11 @@ def test_cannot_manage_faculties_or_accounts(admin_a, a):
     assert admin_a.delete(own).status_code == 403
     assert admin_a.get("/api/users").status_code == 403
     assert admin_a.patch("/api/users/1", json={"role": "super_admin"}).status_code == 403
+
+
+def test_cannot_reach_a_layout_in_another_faculty(admin_a, a, b):
+    empty = {"version": 0, "benches": []}
+    own, other = (f"/api/rooms/{ids['rooms']}/layout" for ids in (a, b))
+    assert admin_a.get(other).status_code == 404
+    assert admin_a.put(other, json=empty).status_code == 404
+    assert admin_a.put(own, json=empty).status_code == 200

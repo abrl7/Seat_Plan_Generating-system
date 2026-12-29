@@ -6,6 +6,7 @@ import AdminAccounts from './pages/AdminAccounts.jsx'
 import ChangePassword from './pages/ChangePassword.jsx'
 import Explorer from './pages/Explorer.jsx'
 import Login from './pages/Login.jsx'
+import RoomLayout from './pages/RoomLayout.jsx'
 import { UserContext } from './useUser.js'
 
 export default function App() {
@@ -76,7 +77,13 @@ export default function App() {
             />
             <Route
               path="/buildings/*"
-              element={<Explorer basePath="/buildings" levels={VENUE_LEVELS} />}
+              element={
+                <Explorer
+                  basePath="/buildings"
+                  levels={VENUE_LEVELS}
+                  Detail={RoomLayout}
+                />
+              }
             />
             {isSuperAdmin && (
               <Route

@@ -3,9 +3,9 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 3, step 1 of 2.** Admins can log in and manage the university
-> structure, buildings and rooms. The classroom editor is next, and everything
-> else below is planned. The app isn't ready for a public server until Phase 9.
+> **Status: Phase 3.** Admins can log in, manage the university structure and
+> buildings, and set up each classroom bench by bench. Everything else below is
+> planned. The app isn't ready for a public server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -86,12 +86,31 @@ It also lets you back in if every super admin is ever locked out.
 |---|---|---|
 | Manage faculties and admin accounts | Yes | No |
 | Manage departments, courses, batches and sections | All faculties | Own faculty only |
-| Manage buildings and rooms | All faculties | Own faculty only |
+| Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 
 - A super admin adds other admins with a temporary password, which must be changed
   at the first login. Forgotten passwords are reset the same way.
 - Accounts are deactivated, not deleted.
 - A login lasts 8 hours. Five wrong passwords lock an account for 15 minutes.
+
+## Setting up a classroom
+
+Open **Buildings**, then a building, then a room. It works on a phone, so you can
+do it while standing in the room.
+
+1. Enter the usual size, for example 8 rows of 5 benches with 3 seats. Or copy
+   another room.
+2. Choose a tool (a number of seats, gap or broken), then tap each bench that is
+   different.
+3. Tap a row or column heading to paint, copy or remove all of it. **An aisle is a
+   column painted as gap.**
+4. Press **Save**. Until then, your changes are kept only in this browser.
+
+Benches are labelled from the front left: A1, A2, B1. Gaps get no number and empty
+rows get no letter. Broken benches keep their label but don't count as seats.
+
+If someone else saves the same room while you edit it, the app asks which layout
+to keep.
 
 ## Running the app
 
@@ -119,7 +138,7 @@ cd backend && .venv/bin/python -m pytest
 ```
 
 ```bash
-cd frontend && npm run lint
+cd frontend && npm test && npm run lint
 ```
 
 ## Troubleshooting
@@ -155,6 +174,8 @@ frontend/
   src/
     api.js         All calls to the backend
     levels.js      Describes the levels, such as faculty, building and room
+    layout.js      The classroom grid: painting, copying, labels and totals
+    layoutDraft.js Keeps unsaved classroom changes in the browser
     pages/
     components/
 docs/
@@ -197,7 +218,7 @@ least one section, so a new batch starts with Section A.
 0. Project setup and database connection (done)
 1. Faculties, departments, courses, batches and sections (done)
 2. Login and admin roles (done)
-3. Buildings and rooms (done), and the classroom editor (next)
+3. Buildings, rooms and the classroom editor (done)
 4. Students and CSV import
 5. Exams, exam days and papers
 6. Seating engine

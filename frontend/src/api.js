@@ -21,7 +21,11 @@ async function request(path, { method = 'GET', body } = {}) {
   }
 
   if (response.status === 401) onLoggedOut()
-  if (!response.ok) throw new Error(await readError(response))
+  if (!response.ok) {
+    const error = new Error(await readError(response))
+    error.status = response.status
+    throw error
+  }
   return response.status === 204 ? null : response.json()
 }
 
@@ -48,6 +52,11 @@ export const updateItem = (path, id, changes) =>
 
 export const deleteItem = (path, id) =>
   request(`${path}/${id}`, { method: 'DELETE' })
+
+export const getLayout = (roomId) => request(`rooms/${roomId}/layout`)
+
+export const saveLayout = (roomId, layout) =>
+  request(`rooms/${roomId}/layout`, { method: 'PUT', body: layout })
 
 export const logIn = (credentials) =>
   request('auth/login', { method: 'POST', body: credentials })

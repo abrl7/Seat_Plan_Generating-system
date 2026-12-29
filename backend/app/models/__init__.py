@@ -2,10 +2,11 @@
 
 from app.models.academic import Batch, Course, Department, Faculty, Section
 from app.models.accounts import LoginSession, Role, User
-from app.models.venues import Building, Room
+from app.models.venues import Bench, Building, Room
 
 __all__ = [
     "Batch",
+    "Bench",
     "Building",
     "Course",
     "Department",

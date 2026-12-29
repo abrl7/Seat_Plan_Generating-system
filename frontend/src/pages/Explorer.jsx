@@ -7,7 +7,9 @@ import { useUser } from '../useUser.js'
 // Moves down through a list of levels, such as faculty, building and room.
 // The address holds the ids opened so far. For example, /structure/1/4 shows
 // the courses of department 4 in faculty 1.
-export default function Explorer({ basePath, levels }) {
+//
+// Detail is optional: a component that shows one item of the last level.
+export default function Explorer({ basePath, levels, Detail }) {
   const address = useParams()['*']
   // The key gives each address its own state, so nothing carries over.
   return (
@@ -15,14 +17,15 @@ export default function Explorer({ basePath, levels }) {
       key={`${basePath}/${address}`}
       basePath={basePath}
       levels={levels}
+      Detail={Detail}
       ids={address.split('/').filter(Boolean)}
     />
   )
 }
 
 // Load every opened item, and check that each one belongs to the one before it.
-async function loadTrail(levels, ids) {
-  const isValid = ids.length < levels.length && ids.every((id) => /^\d+$/.test(id))
+async function loadTrail(levels, maxDepth, ids) {
+  const isValid = ids.length <= maxDepth && ids.every((id) => /^\d+$/.test(id))
   if (!isValid) throw new Error('This page does not exist.')
 
   const trail = await Promise.all(ids.map((id, index) => getItem(levels[index].path, id)))
@@ -33,22 +36,23 @@ async function loadTrail(levels, ids) {
   return trail
 }
 
-function ExplorerLevel({ basePath, levels, ids }) {
+function ExplorerLevel({ basePath, levels, Detail, ids }) {
   const user = useUser()
   const [trail, setTrail] = useState(null)
   const [error, setError] = useState('')
   const address = ids.join('/')
+  const maxDepth = Detail ? levels.length : levels.length - 1
 
   useEffect(() => {
     let ignore = false
-    loadTrail(levels, address.split('/').filter(Boolean)).then(
+    loadTrail(levels, maxDepth, address.split('/').filter(Boolean)).then(
       (result) => !ignore && setTrail(result),
       (problem) => !ignore && setError(problem.message),
     )
     return () => {
       ignore = true
     }
-  }, [levels, address])
+  }, [levels, maxDepth, address])
 
   if (error) {
     return (
@@ -60,10 +64,9 @@ function ExplorerLevel({ basePath, levels, ids }) {
   if (!trail) return <p>Loading…</p>
 
   const depth = trail.length
-  const level = levels[depth]
+  const level = levels[depth] // undefined when one item of the last level is open
   const canEdit =
-    !level.readOnly && (!level.superAdminOnly || user.role === 'super_admin')
-  const isLastLevel = depth === levels.length - 1
+    !level?.readOnly && (!level?.superAdminOnly || user.role === 'super_admin')
   const linkTo = (...path) => `${basePath}/${path.join('/')}`
 
   return (
@@ -83,12 +86,16 @@ function ExplorerLevel({ basePath, levels, ids }) {
           )
         })}
       </nav>
-      <ItemList
-        level={level}
-        parentId={trail.at(-1)?.id}
-        canEdit={canEdit}
-        linkTo={isLastLevel ? undefined : (item) => linkTo(...ids, item.id)}
-      />
+      {level ? (
+        <ItemList
+          level={level}
+          parentId={trail.at(-1)?.id}
+          canEdit={canEdit}
+          linkTo={depth < maxDepth ? (item) => linkTo(...ids, item.id) : undefined}
+        />
+      ) : (
+        <Detail item={trail.at(-1)} />
+      )}
     </>
   )
 }
