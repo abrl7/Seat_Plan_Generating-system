@@ -85,3 +85,47 @@ feature would have to handle separately.
 **Choice:** a separate `seatplan_test` database. Each test's changes are undone.
 **Why:** constraints are part of our rules, and only a real database checks them.
 **Alternative:** fake sessions or SQLite, which would miss those errors.
+
+## 15. Sessions instead of JWT (2026-12-28)
+**Choice:** the browser holds a random token, and the database knows whose it is.
+Only a hash of the token is stored.
+**Why:** deactivating an admin logs them out immediately.
+**Alternative:** JWT needs no database query, but is hard to cancel before it
+expires. It suits systems made of many separate services.
+
+## 16. The token lives in an HttpOnly cookie (2026-12-28)
+**Choice:** a cookie that JavaScript can't read (`HttpOnly`), that other websites
+can't make changes with (`SameSite=Lax`), and that needs HTTPS (`Secure`).
+**Why:** a malicious script can't steal the login.
+**Alternative:** `localStorage`, which every script on the page can read.
+
+## 17. Argon2 for passwords (2026-12-28)
+**Choice:** store only an Argon2 hash.
+**Why:** it is slow and uses a lot of memory on purpose, so guessing is expensive.
+**Alternative:** bcrypt is also acceptable. Fast hashes such as SHA-256 are not,
+for passwords.
+
+## 18. Permissions follow the structure (2026-12-28)
+**Choice:** `services/permissions.py` finds the faculty of any row by following
+its parents. Rows in other faculties look as if they don't exist.
+**Why:** one rule covers every table, and new tables only need a line in
+`PARENTS`.
+**Alternative:** a separate check in each endpoint, which is easy to forget.
+
+## 19. Endpoints are closed by default (2026-12-28)
+**Choice:** `main.py` requires a login for every router except health and auth. A
+test reads the list of endpoints from the app and checks each one.
+**Why:** forgetting a check should make an endpoint too strict, not public.
+**Alternative:** add the check to each endpoint by hand.
+
+## 20. One faculty per admin (2026-12-28)
+**Choice:** `users.faculty_id`. The database checks that faculty admins have one
+and super admins don't.
+**Why:** this matches how the university works.
+**Alternative:** a table linking admins to several faculties.
+
+## 21. Accounts lock after wrong passwords (2026-12-28)
+**Choice:** five wrong passwords lock an account for 15 minutes.
+**Why:** it stops programs from trying thousands of passwords.
+**Trade-off:** someone who knows an admin's email can lock them out for a while.
+Limiting attempts by network address can be added in Phase 9.

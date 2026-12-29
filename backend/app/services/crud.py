@@ -4,7 +4,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from psycopg.errors import UniqueViolation
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,6 +19,7 @@ DUPLICATE_MESSAGES = {
     "uq_courses_code": "A course with this code already exists.",
     "uq_batches_course_id_intake_year": "This course already has a batch for this year.",
     "uq_sections_batch_id_name": "This batch already has a section with this name.",
+    "uq_users_email": "An account with this email already exists.",
 }
 
 
@@ -42,14 +42,6 @@ def saving(db: Session) -> Iterator[None]:
         raise ConflictError(
             "This was changed by someone else. Reload and try again."
         ) from error
-
-
-def list_rows[Row: Base](
-    db: Session, model: type[Row], *, order_by, **filters: int | None
-) -> list[Row]:
-    """Filters that are None are ignored, so callers can pass optional ones."""
-    active = {name: value for name, value in filters.items() if value is not None}
-    return list(db.scalars(select(model).filter_by(**active).order_by(order_by)))
 
 
 def get_row[Row: Base](db: Session, model: type[Row], row_id: int) -> Row:

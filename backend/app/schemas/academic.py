@@ -8,11 +8,10 @@ Each table has three schemas:
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import Field, StringConstraints
 
-Name = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
-]
+from app.schemas.common import Name, ReadModel, RequestModel, RowId
+
 # Saved in capitals, so "bce" and "BCE" count as the same code.
 Code = Annotated[
     str,
@@ -26,22 +25,6 @@ Code = Annotated[
 ]
 # Wide enough for both AD (2023) and BS (2080) years.
 Year = Annotated[int, Field(ge=1950, le=2150)]
-# The largest number a PostgreSQL integer column can hold.
-MAX_ID = 2_147_483_647
-RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
-
-
-class RequestModel(BaseModel):
-    # Reject unknown fields, so a misspelled one isn't silently ignored.
-    model_config = ConfigDict(extra="forbid")
-
-
-class ReadModel(BaseModel):
-    # Allows building the response straight from a database row.
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-
 
 # In the Update schemas, None only marks "not sent". The types don't allow None,
 # so a request can't blank out a field by sending null.

@@ -3,9 +3,9 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 1.** Admins can manage faculties, departments, courses, batches
-> and sections. Everything else below is planned. There is no login yet, so run
-> the app only on your own computer.
+> **Status: Phase 2.** Admins can log in and manage faculties, departments,
+> courses, batches and sections. Everything else below is planned. The app isn't
+> ready for a public server until Phase 9.
 
 ## Planned features
 
@@ -66,6 +66,29 @@ cd frontend
 npm install
 ```
 
+### 4. Create the first super admin
+
+There is no sign-up page and no default password. This command asks for an email,
+a name and a password:
+
+```bash
+cd backend && .venv/bin/python -m app.create_admin
+```
+
+It also lets you back in if every super admin is ever locked out.
+
+## Admin accounts
+
+| Action | Super admin | Faculty admin |
+|---|---|---|
+| Manage faculties and admin accounts | Yes | No |
+| Manage departments, courses, batches and sections | All faculties | Own faculty only |
+
+- A super admin adds other admins with a temporary password, which must be changed
+  at the first login. Forgotten passwords are reset the same way.
+- Accounts are deactivated, not deleted.
+- A login lasts 8 hours. Five wrong passwords lock an account for 15 minutes.
+
 ## Running the app
 
 Use two terminals, both starting from the project folder.
@@ -79,7 +102,7 @@ cd frontend && npm run dev
 ```
 
 - App: http://localhost:5173
-- Interactive API docs: http://localhost:8000/docs
+- Interactive API docs: http://localhost:8000/docs (log in with `/api/auth/login` there first)
 
 After pulling new code, update the database with `alembic upgrade head` again.
 
@@ -100,6 +123,7 @@ cd frontend && npm run lint
 | Problem | Fix |
 |---|---|
 | `db_password` error when the backend starts | Create `backend/.env` and set `DB_PASSWORD` |
+| Login seems to work, but the login page comes straight back | Set `COOKIE_SECURE=false` in `backend/.env` and restart the backend. Safari needs this on your own computer |
 | Page says the server is not responding properly | Start the backend. If it is running, its terminal shows the reason |
 | `relation "faculties" does not exist` in the backend terminal | Run `alembic upgrade head` |
 | Not sure if the database is connected | Open http://localhost:8000/api/health |
@@ -112,7 +136,9 @@ backend/
     main.py        Creates the API and connects the routers
     config.py      Reads settings from .env
     database.py    Database connection and sessions
-    errors.py      Errors that become 404 and 409 responses
+    errors.py      Errors that become responses such as 404 and 409
+    security.py    Password hashing and login tokens
+    create_admin.py  Creates a super admin from the Terminal
     models/        Database tables
     schemas/       What the API accepts and returns
     services/      Rules and database work
@@ -164,7 +190,7 @@ least one section, so a new batch starts with Section A.
 
 0. Project setup and database connection (done)
 1. Faculties, departments, courses, batches and sections (done)
-2. Login and admin roles
+2. Login and admin roles (done)
 3. Buildings and the classroom editor
 4. Students and CSV import
 5. Exams, exam days and papers
