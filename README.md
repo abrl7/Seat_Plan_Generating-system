@@ -7,6 +7,9 @@ each student where to sit, replacing the notice board.
 > courses, batches and sections. Everything else below is planned. The app isn't
 > ready for a public server until Phase 9.
 
+**Coming back after a break?** The [backend guide](backend/README.md) covers starting
+the app, creating a super admin, forgotten passwords and database changes.
+
 ## Planned features
 
 - **Dynamic classrooms:** admins build each room bench by bench. Benches in the
@@ -119,6 +122,8 @@ cd frontend && npm run lint
 ```
 
 ## Troubleshooting
+
+More backend problems and everyday tasks are in the [backend guide](backend/README.md).
 
 | Problem | Fix |
 |---|---|
