@@ -1,28 +1,68 @@
 # Exam Seat Plan Generator
 
-A web app that helps a university seat students fairly during exams and tells
-each student where to sit, replacing the notice board.
+Seats university students fairly during exams, and tells each of them by email where to
+sit, instead of making them search a crowded notice board.
 
-> **Status: Phase 8.** Admins can log in, manage the university structure and
-> buildings, set up each classroom bench by bench, import students from a CSV file,
-> enter an exam's routine, choose rooms for each date, and make, change, publish,
-> print and export seat plans. Students get their seats by email, and admins are
-> reminded of plans that aren't ready. The app isn't ready for a public server until
-> Phase 9.
+**[Try the live demo](https://seat-plan-demo.onrender.com)**: press **Try the demo**, no
+account needed. The data is made up. The free server sleeps when nobody uses it, so the
+first page can take a minute or two.
 
-**Coming back after a break?** The [backend guide](backend/README.md) covers starting
-the app, creating a super admin, forgotten passwords and database changes.
+![Seat plan of a room: nobody sits beside someone with the same paper](docs/images/seat-plan.png)
 
-## Planned features
+## What it does
 
-- **Dynamic classrooms:** admins build each room bench by bench. Benches in the
-  same room can have different numbers of seats.
-- **University structure:** faculties, departments, courses, batches and
-  sections, with any number of each.
-- **Seating constraints:** admins choose how seats are filled (row-wise,
-  column-wise, block-wise, zigzag) and which rules apply (for example, students
-  with the same paper must not sit side by side).
-- **Notifications:** students get their room and seat by email.
+- **Classrooms as they really are:** draw each room bench by bench, on a phone while
+  standing in it. Benches can have different numbers of seats, gaps and broken places.
+- **Fair seating by rules:** choose how students fill a room, and whether the same paper
+  may be side by side, in front or behind, or diagonal.
+- **Changes at the last minute:** move or swap students, or seat late ones without moving
+  anyone else.
+- **Printing and Excel:** notice board lists, door pages and attendance sheets.
+- **Emails:** each student gets their room and seat. A timer sends them on the exam day,
+  and reminds admins if a plan isn't ready.
+- **Several admins:** each faculty manages only its own students, rooms and exams.
+
+| Choose the rules | Draw a classroom on a phone | Print a page for the door |
+|---|---|---|
+| <img src="docs/images/rules.png" width="300" alt="Rooms and seating rules"> | <img src="docs/images/classroom-phone.png" width="160" alt="Bench editor on a phone"> | <img src="docs/images/door-page.png" width="260" alt="Door page of a room"> |
+
+## How it's built
+
+| Part | Choice |
+|---|---|
+| API and validation | FastAPI, Pydantic |
+| Database | PostgreSQL, SQLAlchemy, Alembic |
+| Frontend | React (JavaScript), Vite |
+| Running it | Docker Compose with Caddy and daily backups. The demo uses Render and Neon |
+
+```
+Browser -> React website -> FastAPI -> PostgreSQL <- worker -> emails
+```
+
+Some problems I found interesting:
+
+- **Seating:** a fast first plan, then a repair step that swaps seats while that breaks
+  fewer rules. If a rule can't be kept, the app shows where.
+  ([why](docs/decisions.md#48-greedy-first-then-repair-2026-12-30))
+- **Emails that survive a crash:** the queue is a table in PostgreSQL, and several workers
+  can share it. ([why](docs/decisions.md#60-emails-go-through-a-queue-in-postgresql-2026-12-30))
+- **Two admins at once:** nobody overwrites the other's changes without noticing.
+  ([why](docs/decisions.md#27-optimistic-locking-for-layouts-2026-12-29))
+- **A demo that deletes its data every day,** but can never do that to a real database.
+  ([why](docs/decisions.md#73-demo-mode-is-a-setting-with-a-second-lock-2026-12-30))
+
+About 300 backend tests run against a real PostgreSQL database. All 75 design decisions,
+with reasons and alternatives, are in [docs/decisions.md](docs/decisions.md).
+
+## Contents
+
+- **Run it:** [setup](#setup), [start the app](#running-the-app),
+  [Docker](docs/deployment.md), [public demo](docs/demo.md), [checks](#checks),
+  [troubleshooting](#troubleshooting)
+- **Use it:** [admins](#admin-accounts), [students](#students), [exams](#exams),
+  [seat plans](#seat-plans), [classrooms](#setting-up-a-classroom)
+- **Change it:** [project layout](#project-layout),
+  [data](#how-the-data-is-organised), [backend guide](backend/README.md)
 
 ## Setup
 
@@ -389,11 +429,12 @@ deploy/
 docs/
   deployment.md    Running the app with Docker
   demo.md          The free public demo on Render and Neon
+  images/          Screenshots for this page
 render.yaml        Describes the public demo for Render
   decisions.md     Why we chose each option
 ```
 
-## How the data will be organised
+## How the data is organised
 
 ```
 Faculty
@@ -416,14 +457,6 @@ Exam (internal or board)
 A course is a full degree such as BE Computer, not a subject. Every batch has at
 least one section, so a new batch starts with Section A.
 
-## Tech stack
-
-| Part | Choice |
-|---|---|
-| API and validation | FastAPI, Pydantic |
-| Database | PostgreSQL, SQLAlchemy, Alembic |
-| Frontend | React (JavaScript), Vite |
-
 ## Build phases
 
 0. Project setup and database connection (done)
@@ -435,4 +468,4 @@ least one section, so a new batch starts with Section A.
 6. Rooms for each date and the seating engine (done)
 7. Review, publish, print and Excel export (done)
 8. Emails to students, timer and reminders (done)
-9. Deployment (Docker done, public demo on Render prepared)
+9. Deployment with Docker, and a public demo (done)
