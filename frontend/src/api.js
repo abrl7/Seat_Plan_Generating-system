@@ -90,6 +90,17 @@ export const getPlanForPrinting = (dayId) => request(`exam-days/${dayId}/plan/pr
 export const getPlanAsExcel = (dayId) =>
   request(`exam-days/${dayId}/plan/excel`, { isFile: true })
 
+export const getEmailStatus = (dayId) => request(`exam-days/${dayId}/emails`)
+
+export const sendEmails = (dayId) =>
+  request(`exam-days/${dayId}/emails`, { method: 'POST' })
+
+// sendAt is a time at the university, such as "2027-01-05T08:00". Null: the usual time.
+export const chooseEmailTime = (dayId, sendAt) =>
+  request(`exam-days/${dayId}/email-time`, { method: 'PUT', body: { send_at: sendAt } })
+
+export const getReminders = () => request('reminders')
+
 export const getPlanRoom = (dayId, roomId) =>
   request(`exam-days/${dayId}/plan/rooms/${roomId}`)
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { getMe, logOut, setLoggedOutHandler } from './api.js'
 import { STRUCTURE_LEVELS, VENUE_LEVELS } from './levels.js'
+import Reminders from './components/Reminders.jsx'
 import StudentList from './components/StudentList.jsx'
 import AdminAccounts from './pages/AdminAccounts.jsx'
 import ChangePassword from './pages/ChangePassword.jsx'
@@ -13,6 +14,7 @@ import PaperStudents from './pages/PaperStudents.jsx'
 import PlanRoom from './pages/PlanRoom.jsx'
 import PrintPlan from './pages/PrintPlan.jsx'
 import RoomLayout from './pages/RoomLayout.jsx'
+import SeatEmails from './pages/SeatEmails.jsx'
 import SectionStudents from './pages/SectionStudents.jsx'
 import { UserContext } from './useUser.js'
 
@@ -76,6 +78,7 @@ export default function App() {
             {error}
           </p>
         )}
+        {!user.must_change_password && <Reminders />}
         {user.must_change_password ? (
           passwordPage
         ) : (
@@ -92,6 +95,7 @@ export default function App() {
             />
             <Route path="/exams/days/:dayId/rooms/:roomId" element={<PlanRoom />} />
             <Route path="/exams/days/:dayId/print/:kind" element={<PrintPlan />} />
+            <Route path="/exams/days/:dayId/emails" element={<SeatEmails />} />
             <Route path="/exams/days/:dayId" element={<ExamDay />} />
             <Route path="/exams/papers/:paperId" element={<PaperStudents />} />
             <Route path="/exams/*" element={<Exams />} />

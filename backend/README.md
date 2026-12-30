@@ -89,6 +89,7 @@ pgAdmin.
 | I want to | Command |
 |---|---|
 | Start the API | `.venv/bin/uvicorn app.main:app --reload` |
+| Start sending emails | `.venv/bin/python -m app.worker` |
 | Create a super admin | `.venv/bin/python -m app.create_admin` |
 | Add about 2,000 made-up students and 12 rooms | `.venv/bin/python -m app.manage_test_data create` |
 | Remove them again | `.venv/bin/python -m app.manage_test_data remove` |
@@ -127,6 +128,16 @@ computer. `.env.example` lists every setting. Restart the API after a change.
 | `DB_HOST` | `localhost` | Where PostgreSQL runs |
 | `DB_PORT` | `5432` | PostgreSQL's port |
 | `COOKIE_SECURE` | `true` | `true` sends the login cookie only over HTTPS. Set `false` on your own computer, never on a real server |
+| `TIME_ZONE` | `Asia/Kathmandu` | Exam dates and times are meant in this time zone |
+| `EMAIL_HOST` | none | Mail server, such as `smtp.gmail.com`. Without it, emails become files in `outbox/` |
+| `EMAIL_PORT` | `587` | Port of the mail server |
+| `EMAIL_USER` | none | Login name, usually the whole address |
+| `EMAIL_PASSWORD` | none | For Gmail, an app password |
+| `EMAIL_FROM` | none | The address students see as the sender |
+| `EMAIL_TEST_ADDRESS` | none | Gets all emails until the next setting is `true` |
+| `EMAIL_SEND_TO_STUDENTS` | `false` | `true` sends emails to real students |
+
+The worker reads the same settings, so restart it too.
 
 **Three different passwords are easy to mix up:**
 
@@ -177,6 +188,10 @@ The files worth knowing:
 | `app/services/seating.py` | The seating engine. It knows nothing about the database |
 | `app/services/plans.py` | Collects what the engine needs, and stores and reads plans |
 | `app/services/plan_changes.py` | Moving students, seating late ones, and publishing |
+| `app/services/emails.py` | Which students need an email, and what it says |
+| `app/services/email_timer.py` | When emails go out by themselves, and reminders to admins |
+| `app/services/mailer.py` | Hands one email to a mail server, or writes it to a file |
+| `app/worker.py` | Sends the emails in the queue |
 | `app/services/plan_export.py` | Published plans for printing, and the Excel file |
 | `app/services/availability.py` | Stops a batch or room from being used twice on one date |
 | `app/services/exam_rooms.py` | The rooms of an exam date |
@@ -230,6 +245,16 @@ The files worth knowing:
   out of date.
 - A plan gets a new random `version` with every change. A move, an update or publishing
   is refused if the admin was looking at an older version.
+- The API never sends emails. It adds them to the `emails` table, and the worker sends
+  them. Two workers never take the same email.
+- An email is sent only while the plan has the version it was written for, and only
+  before the exam starts.
+- The timer does each stage of a date once, and saves that in `email_timers`. A change
+  of the sending time starts the stages again. The times are at the top of
+  `services/email_timer.py`.
+- If the worker crashes in the middle of an email, that student may get it twice, about
+  10 minutes later. We prefer that to a student who gets none.
+- Emails of test mode don't count as sent once real sending is turned on.
 - Only published plans can be printed or exported. Pages for students show roll numbers
   and never names.
 - Bench labels such as B2 are worked out in two places: `label_benches` in
@@ -261,6 +286,8 @@ faculties → departments → courses → batches → sections → students
     ├────── exams → exam_days → papers → paper_batches → batches
     │                    │        └──── paper_resits → students
     │                    ├── exam_day_rooms → rooms
+    │                    ├── emails → students
+    │                    ├── email_timers
     │                    └── seat_plans → plan_rooms → seat_assignments → students
     └────── users → sessions
 ```
@@ -276,6 +303,9 @@ faculties → departments → courses → batches → sections → students
 | `seat_plans` | The settings and fingerprint of each plan, and when it was published |
 | `plan_rooms` | The rooms of a plan, with a copy of their benches |
 | `seat_assignments` | Which student sits in which seat |
+| `emails` | Every email to a student, or reminder to an admin: waiting, sending, sent or failed |
+| `email_timers` | The sending time chosen for a date, and what the timer already did |
+| `worker_status` | One row: when the worker was last seen, and its problem |
 | `paper_batches` | Which batches sit each paper |
 | `paper_resits` | Which other students resit it |
 | `users` | Admin accounts |
@@ -320,6 +350,10 @@ The rest:
 | `PUT /api/exam-days/5/plan/students/9` | Move a student, or swap two |
 | `GET /api/exam-days/5/plan/print` | A published plan with all rooms and students |
 | `GET /api/exam-days/5/plan/excel` | The same as an Excel file |
+| `GET /api/exam-days/5/emails` | How many emails are waiting, sent and failed |
+| `POST /api/exam-days/5/emails` | Queue an email for each student who needs one |
+| `PUT /api/exam-days/5/email-time` | Choose when they go out by themselves |
+| `GET /api/reminders` | Seat plans that need this admin soon |
 | `POST /api/exam-days/5/plan/update` | Seat new students and remove those who left |
 | `POST /api/exam-days/5/plan/publish` and `/unpublish` | Lock or unlock the plan |
 | `POST /api/papers`, `PATCH` and `DELETE /api/papers/5` | Add, change or delete a paper |
@@ -397,6 +431,8 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_exam_rooms.py` | Rooms for a date |
 | `test_seating.py` | The seating engine, without a database |
 | `test_plans.py` | Making, storing and reading seat plans |
+| `test_email_timer.py` | The timer, and who is reminded when |
+| `test_emails.py` | The email queue, the worker and mail server errors |
 | `test_plan_export.py` | Printing and the Excel file |
 | `test_plan_changes.py` | Moving students, late students and publishing |
 | `test_sittings.py` | Resits, student lists and clashes |
@@ -421,3 +457,7 @@ The Terminal running the API shows the full error. Read its last line first.
 | `ModuleNotFoundError` | Run `.venv/bin/pip install -r requirements-dev.txt` |
 | `no such file or directory: .venv/bin/...` | You aren't in `backend/`, or `.venv` hasn't been created. See the [main README](../README.md#2-set-up-the-backend) |
 | The login page comes straight back after logging in | Set `COOKIE_SECURE=false` in `.env` and restart the API |
+| `EMAIL_HOST is set, so these are needed too` | Fill in the settings it names, or empty `EMAIL_HOST` |
+| Emails stay "Waiting to be sent" | Start the worker: `.venv/bin/python -m app.worker` |
+| `The mail server refused the login` | For Gmail, use an app password, not the normal one |
+| `CERTIFICATE_VERIFY_FAILED` when sending emails on a Mac | Python from python.org has no list of trusted certificates yet. Run `open "/Applications/Python 3.14/Install Certificates.command"` once, then restart the worker |

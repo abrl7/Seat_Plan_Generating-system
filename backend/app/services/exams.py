@@ -11,6 +11,7 @@ from app.models import (
     Batch,
     Course,
     Department,
+    EmailTimer,
     Exam,
     ExamDay,
     ExamDayRoom,
@@ -181,6 +182,8 @@ def move_day(db: Session, day_id: int, held_on: date) -> ExamDay:
     availability.check_rooms(db, room_ids, held_on, day.id)
     with crud.saving(db):
         day.held_on = held_on
+        # The time an admin chose for the emails belonged to the old date.
+        db.execute(delete(EmailTimer).where(EmailTimer.exam_day_id == day.id))
     return day
 
 

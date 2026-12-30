@@ -20,5 +20,6 @@ export function formatTime(time) {
 }
 
 // A moment in time, such as "2027-01-05T09:30:00Z", in the reader's own time zone.
+// Without the Z, it is a time at the university and is shown as it is.
 export const formatMoment = (text) =>
   new Date(text).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })

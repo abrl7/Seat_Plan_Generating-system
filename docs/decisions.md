@@ -379,3 +379,54 @@ that starts with "=" as a formula, which is a known way to attack whoever opens 
 **Why:** the first version used `transform: scale()`. It looked right on the screen, but
 in a real PDF of a 20-row hall it lost 14 rows. Check print changes in a PDF.
 **Alternative:** let a big room continue on a second page, which is hard to read on a door.
+
+## 60. Emails go through a queue in PostgreSQL (2026-12-30)
+**Choice:** the website adds emails to a table, and a separate worker sends them.
+**Why:** sending hundreds of emails takes minutes, too long for a web request. The queue
+survives a crash or restart, and it is saved together with everything else.
+**Alternative:** Celery with Redis, which handles far more work but is two more things to
+run. Or FastAPI's background tasks, which are lost when the server restarts.
+
+## 61. Rather twice than never (2026-12-30)
+**Choice:** the worker saves "sending", sends, then saves "sent". If it crashes in
+between, the email is sent again after 10 minutes.
+**Why:** nobody can be sure that an email goes out exactly once, because the crash can come
+between sending and saving. A second copy is harmless. A missing one is not.
+**Alternative:** never send again, so a student may not hear about their seat.
+
+## 62. Sending to students needs its own setting (2026-12-30)
+**Choice:** without a mail server, emails become files. With one, they all go to a test
+address, until EMAIL_SEND_TO_STUDENTS is true.
+**Why:** an email can't be taken back, so the safe choice must be the default.
+**Alternative:** send to students as soon as there is a mail server.
+
+## 63. Compare with what the student was last told (2026-12-30)
+**Choice:** each email keeps the details it contained. A student needs a new one when
+today's details or address are different.
+**Why:** one rule covers first emails, moved seats, corrected addresses and pressing the
+button twice.
+**Alternative:** mark students by hand in every place that can change a seat, which is easy
+to forget.
+
+## 64. Emails go out at 8 am, or 2 hours before the exam (2026-12-30)
+**Choice:** the earlier of the two, in Nepal time. An admin can change it for each date.
+**Why:** 8 am is too late for an exam at 7 or 9 am.
+**Alternative:** 30 minutes before every exam, which leaves no time to fix a problem.
+
+## 65. The timer sends, but never publishes (2026-12-30)
+**Choice:** if a plan isn't ready at the sending time, students get nothing and admins are
+told. After publishing late, an admin presses the button.
+**Why:** a person must look at a plan before hundreds of students rely on it.
+**Alternative:** publish automatically, which could send out a plan with mistakes.
+
+## 66. The worker is also the timer (2026-12-30)
+**Choice:** every few seconds, the worker compares the clock with the exam dates, and saves
+what it has done.
+**Why:** no extra program. After a break it sees what is overdue and catches up.
+**Alternative:** cron, which simply skips a run if the computer was off at that minute.
+
+## 67. Check again after waiting for a lock (2026-12-30)
+**Choice:** the timer locks the date, and only then looks whether the work is still to do.
+**Why:** in a test with four workers, an admin got four reminders instead of one, because
+one path gave up the lock and didn't look again.
+**Alternative:** allow only one worker, which nothing would enforce.

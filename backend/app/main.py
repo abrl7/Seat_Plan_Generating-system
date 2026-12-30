@@ -22,6 +22,7 @@ from app.routers import (
     faculties,
     health,
     papers,
+    reminders,
     rooms,
     sections,
     students,
@@ -48,6 +49,7 @@ for module in (
     exams,
     exam_days,
     papers,
+    reminders,
 ):
     app.include_router(
         module.router, prefix="/api", dependencies=[Depends(get_current_user)]

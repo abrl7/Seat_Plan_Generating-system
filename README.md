@@ -3,11 +3,12 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 7.** Admins can log in, manage the university structure and
+> **Status: Phase 8.** Admins can log in, manage the university structure and
 > buildings, set up each classroom bench by bench, import students from a CSV file,
 > enter an exam's routine, choose rooms for each date, and make, change, publish,
-> print and export seat plans. Emails are planned. The app isn't ready for a public
-> server until Phase 9.
+> print and export seat plans. Students get their seats by email, and admins are
+> reminded of plans that aren't ready. The app isn't ready for a public server until
+> Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -220,6 +221,57 @@ Publish the plan first. Then open the exam date and look under **Print and expor
   with hundreds of seats. Print those on A3, or use the notice board list.
 - If you change a published plan, print the pages again.
 
+### Email students their seats
+
+Publish the plan, open the exam date, and choose **Emails to students**. **Send emails**
+puts them in a queue, and the **worker**, a separate program, sends them. Start it in
+its own terminal:
+
+```bash
+cd backend && .venv/bin/python -m app.worker
+```
+
+- Each student gets their own email with the paper, time, building, room, bench and seat.
+- Pressing the button again is safe. Only students without a correct email get one.
+- After a change to a published plan, only students whose details changed get a new one.
+- If you change an exam's name or time, or rename a paper, building or room, open this
+  page and send again.
+- Unpublishing stops the emails that are still waiting.
+- The page lists failed emails and students without an address.
+
+**The timer sends emails by itself**, as long as the worker is running:
+
+| When | What happens |
+|---|---|
+| 5 pm the day before sending | If the plan isn't ready, admins get a reminder |
+| 1 hour before sending | If it still isn't ready, an urgent reminder |
+| 8 am on the exam day, or 2 hours before the exam if that is earlier | Everyone who still needs an email gets it. If the plan isn't ready, nobody does, and admins are told |
+
+- "Ready" means published and up to date. The timer never publishes a plan.
+- Change the time of a date under **Emails to students**, up to 7 days before the exam.
+- If you publish after the sending time, press **Send emails** yourself.
+- Reminders go to the admins of the faculty, and for board exams to super admins. They
+  also appear at the top of every page.
+- All times are Nepal time. If the computer sleeps, the worker catches up when it wakes,
+  unless the exam has already started.
+
+**Emails start in test mode, so no student gets one by accident:**
+
+| Settings in `backend/.env` | Where emails go |
+|---|---|
+| No `EMAIL_HOST` | Into files in `backend/outbox` |
+| `EMAIL_HOST` and `EMAIL_TEST_ADDRESS` | All to your test address |
+| Also `EMAIL_SEND_TO_STUDENTS=true` | To the students |
+
+To try real sending with a new Gmail account:
+
+1. Turn on 2-Step Verification for the account, then create an **app password** at
+   https://myaccount.google.com/apppasswords. Gmail refuses the normal password here.
+2. Fill in the `EMAIL_...` lines in `backend/.env`. `.env.example` shows them all.
+3. Restart the API and the worker.
+4. Send for an exam date with **few students**. In test mode, you get one email for each
+   student, and Gmail limits how many an account can send in a day.
+
 ## Setting up a classroom
 
 Open **Buildings**, then a building, then a room. It works on a phone, so you can
@@ -256,6 +308,12 @@ cd frontend && npm run dev
 
 After pulling new code, update the database with `alembic upgrade head` again.
 
+To send emails, also start the worker in a third terminal:
+
+```bash
+cd backend && .venv/bin/python -m app.worker
+```
+
 ## Checks
 
 The backend tests need PostgreSQL running and the `seatplan_test` database.
@@ -288,6 +346,8 @@ backend/
     main.py        Creates the API and connects the routers
     config.py      Reads settings from .env
     database.py    Database connection and sessions
+    clock.py       The time at the university
+    worker.py      Sends the emails, as a separate program
     errors.py      Errors that become responses such as 404 and 409
     security.py    Password hashing and login tokens
     create_admin.py  Creates a super admin from the Terminal
@@ -355,5 +415,5 @@ least one section, so a new batch starts with Section A.
 5. Exams, papers and resitting students (done)
 6. Rooms for each date and the seating engine (done)
 7. Review, publish, print and Excel export (done)
-8. Email notifications
+8. Emails to students, timer and reminders (done)
 9. Deployment

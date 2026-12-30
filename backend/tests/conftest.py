@@ -13,12 +13,16 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import engine, get_db
 from app.main import app
 from app.models import Role
 from app.services.users import create_user
 
 PASSWORD = "correct horse battery"
+
+# Whatever .env says, tests never use a real mail server.
+settings.email_host = None
 
 
 @pytest.fixture(scope="session")

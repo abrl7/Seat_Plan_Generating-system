@@ -22,3 +22,6 @@ dist/
 *.csv
 *.xls
 *.xlsx
+
+# Emails written during development, with names and seats of students
+backend/outbox/

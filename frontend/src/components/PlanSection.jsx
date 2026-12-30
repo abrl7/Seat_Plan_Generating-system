@@ -104,6 +104,14 @@ export default function PlanSection({ day, plan, actions }) {
       </ul>
       <FindStudent dayId={day.id} />
       {isPublished && <PrintLinks day={day} />}
+      {isPublished && (
+        <>
+          <h3>Tell the students</h3>
+          <p>
+            <Link to={`/exams/days/${day.id}/emails`}>Emails to students</Link>
+          </p>
+        </>
+      )}
 
       <h3>{isPublished ? 'Change the plan' : 'Publish'}</h3>
       {isPublished ? (

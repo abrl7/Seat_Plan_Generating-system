@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.models import Exam, ExamDay
 from app.routers.common import CurrentUser, DbSession, PathId
+from app.schemas.emails import EmailsQueued, EmailStatus, EmailTimeUpdate
 from app.schemas.exams import (
     DayDetails,
     DayRoomsUpdate,
@@ -25,6 +26,8 @@ from app.schemas.plans import (
 )
 from app.services import (
     crud,
+    email_timer,
+    emails,
     exam_rooms,
     exams,
     permissions,
@@ -175,3 +178,29 @@ def get_plan_as_excel(day_id: PathId, user: CurrentUser, db: DbSession) -> Respo
             "Content-Disposition": f'attachment; filename="seat-plan-{day.held_on}.xlsx"'
         },
     )
+
+
+@router.get("/{day_id}/emails")
+def get_email_status(day_id: PathId, user: CurrentUser, db: DbSession) -> EmailStatus:
+    """Who was told their seat by email, and who wasn't."""
+    day = permissions.get_row(db, user, ExamDay, day_id)
+    return {**emails.read_status(db, day), **email_timer.read_time(db, day)}
+
+
+@router.put("/{day_id}/email-time", status_code=status.HTTP_204_NO_CONTENT)
+def choose_email_time(
+    day_id: PathId, data: EmailTimeUpdate, user: CurrentUser, db: DbSession
+) -> None:
+    """When the worker sends the emails of this date by itself."""
+    permissions.get_row(db, user, ExamDay, day_id)
+    email_timer.choose_time(db, day_id, data.send_at)
+
+
+@router.post("/{day_id}/emails", status_code=status.HTTP_202_ACCEPTED)
+def send_emails(day_id: PathId, user: CurrentUser, db: DbSession) -> EmailsQueued:
+    """Write to every student who doesn't have a correct email yet.
+
+    202 means "accepted": the worker sends them after this request has ended.
+    """
+    permissions.get_row(db, user, ExamDay, day_id)
+    return EmailsQueued(queued=emails.queue_emails(db, day_id))

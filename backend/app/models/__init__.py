@@ -2,6 +2,7 @@
 
 from app.models.academic import Batch, Course, Department, Faculty, Section
 from app.models.accounts import LoginSession, Role, User
+from app.models.emails import Email, EmailTimer, WorkerStatus
 from app.models.exams import (
     Exam,
     ExamDay,
@@ -21,6 +22,8 @@ __all__ = [
     "Building",
     "Course",
     "Department",
+    "Email",
+    "EmailTimer",
     "Exam",
     "ExamDay",
     "ExamDayRoom",
@@ -38,4 +41,5 @@ __all__ = [
     "Section",
     "Student",
     "User",
+    "WorkerStatus",
 ]
