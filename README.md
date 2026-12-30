@@ -3,10 +3,10 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 4.** Admins can log in, manage the university structure and
-> buildings, set up each classroom bench by bench, and import students from a CSV
-> file. Everything else below is planned. The app isn't ready for a public server
-> until Phase 9.
+> **Status: Phase 5.** Admins can log in, manage the university structure and
+> buildings, set up each classroom bench by bench, import students from a CSV file,
+> and enter an exam's routine with its resitting students. Everything else below is
+> planned. The app isn't ready for a public server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -88,6 +88,8 @@ It also lets you back in if every super admin is ever locked out.
 | Manage faculties and admin accounts | Yes | No |
 | Manage departments, courses, batches, sections and students | All faculties | Own faculty only |
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
+| Manage internal exams | All faculties | Own faculty only |
+| Manage board exams | Yes | No |
 
 - A super admin adds other admins with a temporary password, which must be changed
   at the first login. Forgotten passwords are reset the same way.
@@ -137,6 +139,24 @@ cd backend && .venv/bin/python -m app.manage_test_data create
 ```
 
 Use `remove` instead of `create` to delete them again.
+
+## Exams
+
+1. Open **Exams** and add one, for example "First Term 2027". An **internal** exam is
+   for one faculty. A **board** exam can include every batch of the university.
+2. Open the exam and add its dates. There is one shift per date.
+3. Add the papers of each date, and choose the batches sitting each one. Courses
+   with the same question paper share one paper.
+
+4. Open a paper to see everyone sitting it. Add **resitting students** there, by roll
+   number or name. They are listed first.
+
+- The routine shows a **warning** when a student has two papers on one date, for
+  example a resit and their own batch's paper.
+- A batch can sit only one paper per date, also across different exams.
+- The number of students updates by itself when students are added or leave.
+- An exam's kind and faculty can't be changed later. Create a new exam instead.
+- Dates use the international calendar (AD).
 
 ## Setting up a classroom
 
@@ -220,6 +240,7 @@ frontend/
   src/
     api.js         All calls to the backend
     levels.js      Describes the levels, such as faculty, building and room
+    dates.js       Shows dates and times
     layout.js      The classroom grid: painting, copying, labels and totals
     layoutDraft.js Keeps unsaved classroom changes in the browser
     pages/
@@ -266,7 +287,7 @@ least one section, so a new batch starts with Section A.
 2. Login and admin roles (done)
 3. Buildings, rooms and the classroom editor (done)
 4. Students and CSV import (done)
-5. Exams, exam days and papers
+5. Exams, papers and resitting students (done)
 6. Seating engine
 7. Review, publish, print and Excel export
 8. Email notifications

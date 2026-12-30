@@ -118,7 +118,7 @@ def remove_test_data(db: Session) -> int:
     except IntegrityError as error:
         db.rollback()
         raise ConflictError(
-            "The Test Faculty also has students, buildings or admins that you added. "
+            "The Test Faculty also has students, buildings, exams or admins that you added. "
             "Move or delete those first. Nothing was removed."
         ) from error
     return count

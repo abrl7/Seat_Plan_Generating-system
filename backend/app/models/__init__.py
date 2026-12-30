@@ -2,6 +2,14 @@
 
 from app.models.academic import Batch, Course, Department, Faculty, Section
 from app.models.accounts import LoginSession, Role, User
+from app.models.exams import (
+    Exam,
+    ExamDay,
+    ExamKind,
+    Paper,
+    PaperBatch,
+    PaperResit,
+)
 from app.models.students import Student
 from app.models.venues import Bench, Building, Room
 
@@ -11,8 +19,14 @@ __all__ = [
     "Building",
     "Course",
     "Department",
+    "Exam",
+    "ExamDay",
+    "ExamKind",
     "Faculty",
     "LoginSession",
+    "Paper",
+    "PaperBatch",
+    "PaperResit",
     "Role",
     "Room",
     "Section",

@@ -47,6 +47,6 @@ def delete_faculty(faculty_id: PathId, db: DbSession) -> None:
         db,
         Faculty,
         faculty_id,
-        in_use="This faculty still has departments, buildings or admin accounts. "
+        in_use="This faculty still has departments, buildings, exams or admin accounts. "
         "Remove or move them first.",
     )

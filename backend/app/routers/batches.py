@@ -44,7 +44,10 @@ def update_batch(
 def delete_batch(batch_id: PathId, user: CurrentUser, db: DbSession) -> None:
     permissions.get_row(db, user, Batch, batch_id)
     crud.delete_row(
-        db, Batch, batch_id, in_use="This batch still has students. Remove them first."
+        db,
+        Batch,
+        batch_id,
+        in_use="This batch still has students or exam papers. Remove them first.",
     )
 
 

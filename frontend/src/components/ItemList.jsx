@@ -40,7 +40,11 @@ export default function ItemList({ level, parentId, canEdit, linkTo }) {
   }
 
   async function handleCreate(values) {
-    await createItem(path, parentField ? { ...values, [parentField]: parentId } : values)
+    await createItem(path, {
+      ...level.newItem, // values that the form doesn't ask for
+      ...values,
+      ...(parentField && { [parentField]: parentId }),
+    })
     await reload()
     setAddCount((count) => count + 1)
   }
@@ -83,7 +87,9 @@ export default function ItemList({ level, parentId, canEdit, linkTo }) {
 
       {canEdit && (
         <>
-          <h3>Add a {level.singular}</h3>
+          <h3>
+            Add {/^[aeiou]/.test(level.singular) ? 'an' : 'a'} {level.singular}
+          </h3>
           {level.hint && <p className="hint">{level.hint}</p>}
           {/* A new key makes React build a fresh, empty form after each save. */}
           <ItemForm

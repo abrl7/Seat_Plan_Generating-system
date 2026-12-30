@@ -27,6 +27,13 @@ DUPLICATE_MESSAGES = {
     # a faculty this admin can't see.
     "uq_students_roll_number": "Another student at the university has this roll number.",
     "uq_students_email": "Another student at the university has this email.",
+    "uq_exams_faculty_id_name": "An exam with this name already exists.",
+    "uq_exam_days_exam_id_held_on": "This exam already has this date.",
+    "uq_papers_exam_day_id_subject": (
+        "This date already has a paper with this name. Add the batches to that one, "
+        "or use another name if the questions differ."
+    ),
+    "pk_paper_resits": "This student is already resitting this paper.",
     "uq_users_email": "An account with this email already exists.",
 }
 

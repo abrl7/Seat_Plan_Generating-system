@@ -15,7 +15,10 @@ from app.models import (
     Building,
     Course,
     Department,
+    Exam,
+    ExamDay,
     Faculty,
+    Paper,
     Role,
     Room,
     Section,
@@ -32,6 +35,10 @@ PARENTS = {
     Student: (Section, Student.section_id),
     Building: (Faculty, Building.faculty_id),
     Room: (Building, Room.building_id),
+    # Board exams have no faculty, so faculty admins never reach them.
+    Exam: (Faculty, Exam.faculty_id),
+    ExamDay: (Exam, ExamDay.exam_id),
+    Paper: (ExamDay, Paper.exam_day_id),
 }
 
 

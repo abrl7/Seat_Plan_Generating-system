@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -25,6 +26,13 @@ Code = Annotated[
         pattern=r"^[A-Za-z0-9-]+$",
     ),
 ]
+
+
+def blank_to_none(value: object) -> object:
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+OptionalCode = Annotated[Code | None, BeforeValidator(blank_to_none)]
 # Lowercase, so Ram@x.com and ram@x.com are the same address.
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 # The largest number a PostgreSQL integer column can hold.

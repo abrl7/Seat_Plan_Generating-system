@@ -2,7 +2,16 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import ItemForm from './ItemForm.jsx'
 
-export default function ItemRow({ level, item, canEdit, linkTo, onUpdate, onDelete }) {
+// Children, if any, are shown below the item.
+export default function ItemRow({
+  level,
+  item,
+  canEdit,
+  linkTo,
+  onUpdate,
+  onDelete,
+  children,
+}) {
   const [mode, setMode] = useState('view') // 'view', 'edit' or 'delete'
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -33,7 +42,7 @@ export default function ItemRow({ level, item, canEdit, linkTo, onUpdate, onDele
     return (
       <li>
         <ItemForm
-          fields={level.fields}
+          fields={level.editFields ?? level.fields}
           initial={item}
           submitLabel="Save"
           onSubmit={handleUpdate}
@@ -83,6 +92,7 @@ export default function ItemRow({ level, item, canEdit, linkTo, onUpdate, onDele
           {error}
         </p>
       )}
+      {children && <div className="children">{children}</div>}
     </li>
   )
 }

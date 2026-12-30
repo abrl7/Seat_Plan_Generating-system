@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CheckboxList from './CheckboxList.jsx'
 
 // The form behind every page. Without initial values it adds, with them it edits.
 // A field can have options, which makes it a dropdown, and showIf, which hides
@@ -6,7 +7,12 @@ import { useState } from 'react'
 // must be filled in, unless it is marked optional.
 export default function ItemForm({ fields, initial, submitLabel, onSubmit, onCancel }) {
   const [values, setValues] = useState(() =>
-    Object.fromEntries(fields.map(({ name }) => [name, initial?.[name] ?? ''])),
+    Object.fromEntries(
+      fields.map(({ name, type }) => [
+        name,
+        initial?.[name] ?? (type === 'checkboxes' ? [] : ''),
+      ]),
+    ),
   )
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -32,18 +38,28 @@ export default function ItemForm({ fields, initial, submitLabel, onSubmit, onCan
 
   return (
     <form className="item-form" onSubmit={handleSubmit}>
-      {fields.filter(isVisible).map((field) => (
-        <label key={field.name}>
-          {field.label}
-          <FieldInput
-            field={field}
+      {fields.filter(isVisible).map((field) =>
+        field.type === 'checkboxes' ? (
+          <CheckboxList
+            key={field.name}
+            label={field.label}
+            options={field.options}
             value={values[field.name]}
-            onChange={(event) =>
-              setValues({ ...values, [field.name]: event.target.value })
-            }
+            onChange={(value) => setValues({ ...values, [field.name]: value })}
           />
-        </label>
-      ))}
+        ) : (
+          <label key={field.name}>
+            {field.label}
+            <FieldInput
+              field={field}
+              value={values[field.name]}
+              onChange={(event) =>
+                setValues({ ...values, [field.name]: event.target.value })
+              }
+            />
+          </label>
+        ),
+      )}
       <div className="actions">
         <button type="submit" className="primary" disabled={saving}>
           {submitLabel}

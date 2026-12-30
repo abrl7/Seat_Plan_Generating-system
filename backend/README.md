@@ -79,6 +79,8 @@ pgAdmin.
 | Manage admin accounts | Yes | No |
 | Manage departments, courses, batches, sections and students | All faculties | Own faculty only |
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
+| Manage internal exams | All faculties | Own faculty only |
+| Manage board exams | Yes | No |
 | Change their own password | Yes | Yes |
 
 ## Everyday commands
@@ -169,6 +171,8 @@ The files worth knowing:
 | `app/services/students.py` | Searching students, one page at a time |
 | `app/services/student_import.py` | Checking and importing a CSV file |
 | `app/services/test_data.py` | The made-up students and their Test Faculty |
+| `app/services/exams.py` | Exam rules, the routine, and one paper per batch per date |
+| `app/services/sittings.py` | Who sits a paper, resitting students, and clashes |
 | `app/services/layouts.py` | Reading and saving a room's benches |
 | `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
 | `app/security.py` | Password hashing and login tokens |
@@ -201,6 +205,17 @@ The files worth knowing:
 - A position without a bench is a gap. An empty column is an aisle.
 - Saving a layout replaces all benches of the room and raises its
   `layout_version`. A save based on an older version is refused.
+- An internal exam has a faculty and takes only its batches. A board exam has none
+  and takes any batch. Only super admins see board exams.
+- A batch sits at most one paper per date, across all exams. `_check_free` in
+  `services/exams.py` makes sure of it.
+- Deleting an exam date deletes its papers. An exam with dates can't be deleted, nor
+  can a batch with papers.
+- Papers store their batches and resitting students. The full list is worked out when
+  asked, so it is never out of date.
+- Two papers on one date for one student is a warning, not an error. Only resitting
+  students can have this problem.
+- Someone resitting must be active, and in an internal exam, from its faculty.
 - Codes and section names are saved in capitals. Emails are saved in lowercase.
 
 **Accounts**
@@ -220,6 +235,8 @@ The files worth knowing:
 ```
 faculties → departments → courses → batches → sections → students
     ├────── buildings → rooms → benches
+    ├────── exams → exam_days → papers → paper_batches → batches
+    │                             └──── paper_resits → students
     └────── users → sessions
 ```
 
@@ -229,6 +246,9 @@ faculties → departments → courses → batches → sections → students
 | `students` | Roll number, name, email, section and whether they are active |
 | `buildings`, `rooms` | Where exams happen |
 | `benches` | Each bench's position, number of seats and whether it is broken |
+| `exams`, `exam_days`, `papers` | An exam, its dates, and the papers on each date |
+| `paper_batches` | Which batches sit each paper |
+| `paper_resits` | Which other students resit it |
 | `users` | Admin accounts |
 | `sessions` | Who is logged in now. Deleting a row logs that browser out |
 | `alembic_version` | Which migration the database is on. Leave this one alone |
@@ -259,6 +279,13 @@ The rest:
 | `POST /api/batches/5/import-students` | Check a CSV file, or import it when `save` is true |
 | `GET /api/rooms/5/layout` | The room's benches and layout version |
 | `PUT /api/rooms/5/layout` | Replace all benches. Send the version you started from |
+| `GET /api/exams`, `POST /api/exams` | List and add exams. `/api/exams/5` works like the others |
+| `GET /api/exams/5/routine` | All dates, papers and batches of an exam |
+| `GET /api/exams/5/batches` | The batches that can sit it |
+| `POST /api/exam-days`, `PATCH` and `DELETE /api/exam-days/5` | Add, move or delete a date |
+| `POST /api/papers`, `PATCH` and `DELETE /api/papers/5` | Add, change or delete a paper |
+| `GET /api/papers/5/students` | Everyone sitting a paper, resits first |
+| `POST /api/papers/5/resits`, `DELETE /api/papers/5/resits/7` | Add or remove a resitting student |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Log in and out |
 | `GET /api/auth/me` | Who am I? |
 | `POST /api/auth/password` | Change your own password |
@@ -327,6 +354,8 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_academic.py` | Structure rules |
 | `test_students.py` | Student rules, search, pages and the test data |
 | `test_student_import.py` | CSV import, with many kinds of broken files |
+| `test_exams.py` | Exams, dates, papers and who can sit them |
+| `test_sittings.py` | Resits, student lists and clashes |
 | `test_venues.py` | Building and room rules |
 | `test_layouts.py` | Saving bench layouts, including two admins at once |
 | `test_auth.py` | Login, and that no endpoint is open by mistake |

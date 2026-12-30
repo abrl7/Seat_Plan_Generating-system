@@ -53,6 +53,21 @@ export const updateItem = (path, id, changes) =>
 export const deleteItem = (path, id) =>
   request(`${path}/${id}`, { method: 'DELETE' })
 
+export const getRoutine = (examId) => request(`exams/${examId}/routine`)
+
+export const listExamBatches = (examId) => request(`exams/${examId}/batches`)
+
+export const getPaperStudents = (paperId) => request(`papers/${paperId}/students`)
+
+export const addResit = (paperId, studentId) =>
+  request(`papers/${paperId}/resits`, {
+    method: 'POST',
+    body: { student_id: studentId },
+  })
+
+export const removeResit = (paperId, studentId) =>
+  request(`papers/${paperId}/resits/${studentId}`, { method: 'DELETE' })
+
 // With save false, the server only checks the file.
 export const importStudents = (batchId, csvText, save) =>
   request(`batches/${batchId}/import-students`, {

@@ -9,7 +9,12 @@ import { useUser } from '../useUser.js'
 // the courses of department 4 in faculty 1.
 //
 // Detail is optional: a component that shows one item of the last level.
-export default function Explorer({ basePath, levels, Detail }) {
+export default function Explorer({
+  basePath,
+  levels,
+  Detail,
+  rootLabel = 'All faculties',
+}) {
   const address = useParams()['*']
   // The key gives each address its own state, so nothing carries over.
   return (
@@ -18,6 +23,7 @@ export default function Explorer({ basePath, levels, Detail }) {
       basePath={basePath}
       levels={levels}
       Detail={Detail}
+      rootLabel={rootLabel}
       ids={address.split('/').filter(Boolean)}
     />
   )
@@ -36,7 +42,7 @@ async function loadTrail(levels, maxDepth, ids) {
   return trail
 }
 
-function ExplorerLevel({ basePath, levels, Detail, ids }) {
+function ExplorerLevel({ basePath, levels, Detail, rootLabel, ids }) {
   const user = useUser()
   const [trail, setTrail] = useState(null)
   const [error, setError] = useState('')
@@ -57,7 +63,7 @@ function ExplorerLevel({ basePath, levels, Detail, ids }) {
   if (error) {
     return (
       <p className="error" role="alert">
-        {error} <Link to={basePath}>Go to all faculties</Link>
+        {error} <Link to={basePath}>{rootLabel}</Link>
       </p>
     )
   }
@@ -72,7 +78,7 @@ function ExplorerLevel({ basePath, levels, Detail, ids }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="breadcrumb">
-        {depth > 0 && <Link to={basePath}>All faculties</Link>}
+        {depth > 0 && <Link to={basePath}>{rootLabel}</Link>}
         {trail.map((item, index) => {
           const description = levels[index].describe(item)
           return index === depth - 1 ? (

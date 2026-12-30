@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { createItem, deleteItem, listItems, updateItem } from '../api.js'
 import ItemForm from './ItemForm.jsx'
 import ItemRow from './ItemRow.jsx'
+import SearchForm from './SearchForm.jsx'
 
 const FIELDS = [
   {
@@ -148,6 +149,7 @@ export default function StudentList({ section, siblingSections }) {
       <SearchForm
         key={search}
         search={search}
+        clearLabel="Show all"
         onSearch={(text) => goTo(text ? { search: text } : {})}
       />
 
@@ -211,34 +213,6 @@ function linkToSection(student) {
   ]
   const search = new URLSearchParams({ search: student.roll_number })
   return `/structure/${ids.join('/')}?${search}`
-}
-
-function SearchForm({ search, onSearch }) {
-  const [text, setText] = useState(search)
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    onSearch(text.trim())
-  }
-
-  return (
-    <form role="search" className="search" onSubmit={handleSubmit}>
-      <input
-        type="search"
-        aria-label="Search by roll number or name"
-        placeholder="Roll number or name"
-        maxLength={100}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <button type="submit">Search</button>
-      {search && (
-        <button type="button" onClick={() => onSearch('')}>
-          Show all
-        </button>
-      )}
-    </form>
-  )
 }
 
 function Pages({ result, onChange }) {

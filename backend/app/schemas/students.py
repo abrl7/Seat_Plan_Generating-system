@@ -4,7 +4,15 @@ from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
-from app.schemas.common import Code, Email, Name, ReadModel, RequestModel, RowId
+from app.schemas.common import (
+    Email,
+    Name,
+    OptionalCode,
+    ReadModel,
+    RequestModel,
+    RowId,
+    blank_to_none,
+)
 
 # Saved in capitals, so "bce-01" and "BCE-01" count as the same student.
 RollNumber = Annotated[
@@ -18,13 +26,8 @@ RollNumber = Annotated[
     ),
 ]
 
-
-def _blank_to_none(value: object) -> object:
-    return None if isinstance(value, str) and not value.strip() else value
-
-
 # An empty text box means "no email".
-OptionalEmail = Annotated[Email | None, BeforeValidator(_blank_to_none)]
+OptionalEmail = Annotated[Email | None, BeforeValidator(blank_to_none)]
 
 
 class StudentCreate(RequestModel):
@@ -80,7 +83,7 @@ class StudentRow(RequestModel):
     roll_number: RollNumber
     full_name: Name
     email: OptionalEmail = None
-    section: Annotated[Code | None, BeforeValidator(_blank_to_none)] = None
+    section: OptionalCode = None
 
 
 class StudentImport(RequestModel):

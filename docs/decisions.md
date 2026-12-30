@@ -229,3 +229,49 @@ small.
 **Why:** Python reads CSV without extra libraries, and there are no formulas,
 hidden sheets or merged cells to handle.
 **Alternative:** read `.xlsx` directly. Worth adding if saving as CSV annoys people.
+
+## 37. Papers link to batches, not to students (2026-12-30)
+**Choice:** a paper stores its batches. Its students are found when needed.
+**Why:** everyone in a batch sits the same paper. A student added later is included
+automatically, while a stored list would go out of date.
+**Alternative:** one row per student and paper, needed only if students could choose
+subjects. Resitting students will be added one by one.
+
+## 38. One paper per batch per date, checked by the server (2026-12-30)
+**Choice:** the server locks the batches, then looks for another paper on that date
+in any exam.
+**Why:** there is one shift per day. The lock stops two admins from adding a paper
+for the same batch at the same moment.
+**Alternative:** a unique constraint. It is safer, but would need the date copied
+into `paper_batches`, where it could disagree with the real one.
+
+## 39. An exam date is its own table (2026-12-30)
+**Choice:** exam, then dates, then papers.
+**Why:** the rooms and the seat plan will belong to a whole date, not to one paper.
+**Alternative:** a date column on each paper, with nowhere to put the rooms.
+
+## 40. Board exams belong to no faculty (2026-12-30)
+**Choice:** `faculty_id` is empty for them, and only super admins can reach them.
+**Why:** they mix students of every faculty. The existing permission rule then hides
+them from faculty admins without extra code.
+**Alternative:** let faculty admins view them, which can be added when needed.
+
+## 41. Barred students keep their seat (2026-12-30)
+**Choice:** the app doesn't track who is barred, for example for unpaid fees.
+**Why:** a bar can be lifted on the morning of the exam. An empty seat does no harm,
+but a student without one does.
+**Alternative:** leave them out, and find a seat by hand when that happens.
+
+## 42. Two papers on one date is a warning (2026-12-30)
+**Choice:** the app shows the student, but doesn't refuse the resit.
+**Why:** the routine planner already prevents this, so it only happens by mistake. It
+can also appear later, when a date moves or a student changes batch, so refusing it
+in one place wouldn't be enough. Making a seat plan will need it fixed.
+**Alternative:** refuse the resit, which would miss those later cases.
+
+## 43. Clashes are found by looking only at resits (2026-12-30)
+**Choice:** the check starts from the resitting students, not from all students.
+**Why:** a batch can't have two papers on one date, so every clash involves a resit.
+That is a few students instead of thousands.
+**Alternative:** compare every student's papers, which is simpler to explain but
+slower.

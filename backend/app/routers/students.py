@@ -58,4 +58,9 @@ def update_student(
 @router.delete("/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_student(student_id: PathId, user: CurrentUser, db: DbSession) -> None:
     permissions.get_row(db, user, Student, student_id)
-    crud.delete_row(db, Student, student_id, in_use="This student is still in use.")
+    crud.delete_row(
+        db,
+        Student,
+        student_id,
+        in_use="This student is resitting a paper. Remove them from it first.",
+    )
