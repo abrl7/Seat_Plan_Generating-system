@@ -1,0 +1,41 @@
+# The web server. For a real domain, it gets and renews the HTTPS certificate itself.
+{$SITE_ADDRESS} {
+	encode
+	header {
+		# Only our own scripts may run, and no other website may show ours in a frame.
+		# Inline styles are allowed, because the print pages use them.
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	# FastAPI's /docs is not under /api, so nobody outside can open it.
+	handle /api/* {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# Vite puts a hash in these names, so a changed file gets a new name. A missing one
+	# must be a 404: old pages ask for old files after an update.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		root * /srv
+		header Cache-Control no-cache
+		# React decides what /exams or /students shows, so they all get index.html.
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_code} {err.status_text}"
+	}
+}

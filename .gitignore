@@ -25,3 +25,6 @@ dist/
 
 # Emails written during development, with names and seats of students
 backend/outbox/
+
+# Copies of the database, with personal data
+backups/

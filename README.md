@@ -314,6 +314,15 @@ To send emails, also start the worker in a third terminal:
 cd backend && .venv/bin/python -m app.worker
 ```
 
+### With Docker
+
+This starts the whole app as it runs on a server, with its own database. See
+[docs/deployment.md](docs/deployment.md) for the first start, backups and updates.
+
+```bash
+docker compose up -d --build --wait
+```
+
 ## Checks
 
 The backend tests need PostgreSQL running and the `seatplan_test` database.
@@ -370,7 +379,11 @@ frontend/
     layoutDraft.js Keeps unsaved classroom changes in the browser
     pages/
     components/
+compose.yaml       All containers of the app
+deploy/
+  backup.sh        Saves and restores the database
 docs/
+  deployment.md    Running the app with Docker
   decisions.md     Why we chose each option
 ```
 
@@ -416,4 +429,4 @@ least one section, so a new batch starts with Section A.
 6. Rooms for each date and the seating engine (done)
 7. Review, publish, print and Excel export (done)
 8. Emails to students, timer and reminders (done)
-9. Deployment
+9. Deployment (Docker done, free server for a demo next)

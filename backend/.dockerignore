@@ -1,0 +1,8 @@
+# Leave everything out, except what the app needs. So passwords (.env) and student
+# emails (outbox) can never end up in an image by accident.
+*
+!requirements.txt
+!alembic.ini
+!alembic
+!app
+**/__pycache__

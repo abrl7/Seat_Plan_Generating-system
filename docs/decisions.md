@@ -430,3 +430,27 @@ what it has done.
 **Why:** in a test with four workers, an admin got four reminders instead of one, because
 one path gave up the lock and didn't look again.
 **Alternative:** allow only one worker, which nothing would enforce.
+
+## 68. Docker Compose for the whole app (2026-12-30)
+**Choice:** one file describes the website, API, worker, database and backup.
+**Why:** it runs the same on a Mac, a free server and an institute's own server, so the
+app can move without changes.
+**Alternative:** a hosting service such as Render. Its free plan has no workers, deletes
+the database after a month, and stops the app when nobody uses it.
+
+## 69. Caddy serves the website (2026-12-30)
+**Choice:** Caddy sends the finished React files and passes `/api` to FastAPI.
+**Why:** website and API share one address, so no CORS is needed and the login cookie works
+as in development. Caddy also gets HTTPS certificates by itself.
+**Alternative:** Nginx, which is more common but needs a second program for certificates.
+
+## 70. Migrations run in their own container (2026-12-30)
+**Choice:** `migrate` runs once, and the API and worker start only if it succeeded.
+**Why:** if both ran the migrations at their start, they could do so at the same moment.
+**Alternative:** run them by hand after each update, which is easy to forget.
+
+## 71. Images take only what is on a list (2026-12-30)
+**Choice:** `backend/.dockerignore` leaves out everything, and then allows four things.
+**Why:** `.env` and student emails can't end up in an image, nor can a secret file that
+someone adds later.
+**Alternative:** list what to leave out, which fails when a file is forgotten.
