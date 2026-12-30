@@ -1,7 +1,7 @@
 """What the API accepts and returns for exams and their routine."""
 
 from datetime import date, time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -95,6 +95,7 @@ class RoutineDay(ExamDayRead):
     clashes: list[Clash]
     room_count: int
     seat_count: int
+    plan_status: Literal["draft", "published"] | None  # None without a plan
 
 
 class ResitCreate(RequestModel):

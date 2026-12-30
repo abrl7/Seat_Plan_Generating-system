@@ -18,6 +18,7 @@ class EmailStudent(BaseModel):
 
 
 class EmailStatus(BaseModel):
+    exam_id: int
     exam_name: str
     held_on: date
     # Where emails go: into files, all to one test address, or to the students.

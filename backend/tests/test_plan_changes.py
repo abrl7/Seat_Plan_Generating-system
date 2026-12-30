@@ -183,6 +183,10 @@ def test_published_plans_are_locked(client, a, day, plan):  # noqa: F811
     ):
         assert response.status_code == 409 and "published" in response.json()["detail"]
     assert client.patch(paper, json={"subject": "Mathematics"}).status_code == 200
+    # Only the new name is different. Nobody has moved.
+    [paper_now] = read(client, day)["papers"]
+    assert paper_now["subject"] == "Mathematics"
+    published["papers"] = [paper_now]
     assert read(client, day) == published
 
     assert unpublish(client, day) == 204
@@ -242,3 +246,15 @@ def test_faculty_admin_publishes_only_their_own(client, admin_a, a, b, day, plan
         assert unpublish(admin_a, other) == 404
         path = f"{url(other)}/students"
         assert admin_a.get(path, params={"search": "R"}).status_code == 404
+
+
+def test_the_routine_shows_how_far_a_plan_is(client, day):  # noqa: F811
+    def plan_status():
+        [entry] = client.get(f"/api/exams/{day['exam_id']}/routine").json()
+        return entry["plan_status"]
+
+    assert plan_status() is None
+    make(client, day)
+    assert plan_status() == "draft"
+    change(client, day, "publish")
+    assert plan_status() == "published"

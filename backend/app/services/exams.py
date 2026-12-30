@@ -22,6 +22,7 @@ from app.models import (
     PaperResit,
     Role,
     Room,
+    SeatPlan,
     Section,
     Student,
     User,
@@ -130,6 +131,19 @@ def read_routine(db: Session, exam: Exam, day_id: int | None = None) -> list[dic
     ):
         seats_of[used_day_id].append(seats)
 
+    published_at_of = dict(
+        db.execute(
+            select(SeatPlan.exam_day_id, SeatPlan.published_at).where(
+                SeatPlan.exam_day_id.in_(day_ids)
+            )
+        ).all()
+    )
+
+    def plan_status(day_id: int) -> str | None:
+        if day_id not in published_at_of:
+            return None
+        return "published" if published_at_of[day_id] else "draft"
+
     clashes_of = defaultdict(list)
     for clash in sittings.find_clashes(db, [day.held_on for day in days]):
         if exam.id in clash["exam_ids"]:
@@ -159,6 +173,7 @@ def read_routine(db: Session, exam: Exam, day_id: int | None = None) -> list[dic
             "clashes": clashes_of[day.held_on],
             "room_count": len(seats_of[day.id]),
             "seat_count": sum(seats_of[day.id]),
+            "plan_status": plan_status(day.id),
         }
         for day in days
     ]

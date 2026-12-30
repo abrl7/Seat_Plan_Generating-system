@@ -133,14 +133,28 @@ def delete_plan(db: Session, day_id: int) -> None:
 
 
 def read_plan(db: Session, day: ExamDay) -> dict | None:
-    """The settings, the rooms and the number of problems. None without a plan."""
+    """The settings, the problems, and a small map of each room. None without a plan."""
     plan = db.scalar(select(SeatPlan).where(SeatPlan.exam_day_id == day.id))
     if plan is None:
         return None
     settings = settings_of(plan)
     placements = read_placements(db, plan)
     problems = seating.find_problems(placements, settings)
-    students_in = Counter(placement.room_id for placement in placements)
+    seats_in = defaultdict(list)
+    for placement in placements:
+        seats_in[placement.room_id].append(
+            {
+                "row_number": placement.seat.row,
+                "column_number": placement.seat.column,
+                "seat_number": placement.seat.number,
+                "paper_id": placement.paper_id,
+            }
+        )
+    benches_in = dict(
+        db.execute(
+            select(PlanRoom.room_id, PlanRoom.benches).where(PlanRoom.plan_id == plan.id)
+        ).all()
+    )
     problems_in = defaultdict(list)
     for problem in problems:
         problems_in[problem[0].room_id].append(problem)
@@ -161,11 +175,14 @@ def read_plan(db: Session, day: ExamDay) -> dict | None:
         "moved_count": db.scalar(moved),
         "settings": asdict(settings),
         "problems": _count(problems),
+        "papers": _list_papers(db, day, placements),
         "rooms": [
             {
                 **room,
-                "student_count": students_in[room["id"]],
+                "student_count": len(seats_in[room["id"]]),
                 "problems": _count(problems_in[room["id"]]),
+                "benches": benches_in[room["id"]],
+                "seats": seats_in[room["id"]],
             }
             for room in list_rooms(db, plan)
         ],
@@ -190,6 +207,13 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
                 broken_rule_of[placement.student_id] = rule
 
     in_room = (SeatAssignment.plan_id == plan.id, SeatAssignment.room_id == room_id)
+    used_room_ids = set(
+        db.scalars(
+            select(SeatAssignment.room_id)
+            .where(SeatAssignment.plan_id == plan.id)
+            .distinct()
+        )
+    )
     seats = db.execute(
         select(
             SeatAssignment.row_number,
@@ -204,10 +228,6 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
         .where(*in_room)
         .order_by(Student.roll_number)
     ).mappings()
-    students_with = Counter(placement.paper_id for placement in placements)
-    papers = db.scalars(
-        select(Paper).where(Paper.exam_day_id == day.id).order_by(Paper.subject)
-    )
     return {
         "id": room.id,
         "name": room.name,
@@ -218,26 +238,40 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
         "version": plan.version,
         "is_published": plan.published_at is not None,
         "is_outdated": is_outdated(db, day, plan),
-        "rooms": list_rooms(db, plan),
+        "rooms": [
+            {**other, "is_empty": other["id"] not in used_room_ids}
+            for other in list_rooms(db, plan)
+        ],
         "student_count": len(placements),
         "problems": _count(problems),
-        # Papers without students here stay in the list, so that a paper has the
-        # same letter and color in every room.
-        "papers": [
-            {
-                "id": paper.id,
-                "subject": paper.subject,
-                "code": paper.code,
-                "student_count": students_with[paper.id],
-            }
-            for paper in papers
-        ],
+        "papers": _list_papers(db, day, placements),
         "benches": plan_room.benches,
         "seats": [
             {**student, "broken_rule": broken_rule_of.get(student["student_id"])}
             for student in seats
         ],
     }
+
+
+def _list_papers(db: Session, day: ExamDay, placements: list[Placement]) -> list[dict]:
+    """All papers of the date, and how many of these students sit each one.
+
+    Papers without students stay in the list, so that a paper has the same letter and
+    color on every page.
+    """
+    students_with = Counter(placement.paper_id for placement in placements)
+    papers = db.scalars(
+        select(Paper).where(Paper.exam_day_id == day.id).order_by(Paper.subject)
+    )
+    return [
+        {
+            "id": paper.id,
+            "subject": paper.subject,
+            "code": paper.code,
+            "student_count": students_with[paper.id],
+        }
+        for paper in papers
+    ]
 
 
 def find_students(db: Session, day: ExamDay, search: str) -> dict:

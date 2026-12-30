@@ -78,6 +78,7 @@ def read_published(db: Session, day: ExamDay) -> dict:
         select(Paper).where(Paper.exam_day_id == day.id).order_by(Paper.subject)
     )
     return {
+        "exam_id": exam.id,
         "exam_name": exam.name,
         "start_time": exam.start_time,
         "held_on": day.held_on,

@@ -65,6 +65,22 @@ def test_make_and_read_a_plan(client, a, day):  # noqa: F811
     assert broken["R1"] is None and broken["R2"] == "avoid"
 
 
+def test_the_plan_has_a_map_of_each_room(client, a, day):  # noqa: F811
+    plan = make(client, day)
+    [room] = plan["rooms"]
+    details = read_room(client, day, a["rooms"])
+    assert room["benches"] == details["benches"]
+    assert plan["papers"] == details["papers"]
+
+    def places(seats):
+        keys = ("row_number", "column_number", "seat_number", "paper_id")
+        return sorted(tuple(seat[key] for key in keys) for seat in seats)
+
+    assert places(room["seats"]) == places(details["seats"])
+    # The maps need no names, so they don't send any.
+    assert "full_name" not in room["seats"][0]
+
+
 def test_settings_are_used_and_kept(client, a, day):  # noqa: F811
     plan = make(client, day, fill_order="row", front_rule="allow", leave_gap=True)
     assert plan["settings"]["fill_order"] == "row"
@@ -172,6 +188,15 @@ def test_rooms_are_in_natural_order(client, a, day):  # noqa: F811
     choose(client, day, *ids)
     rooms = make(client, day, use_all_rooms=True)["rooms"]
     assert [room["name"] for room in rooms] == ["9", "10", "101", "Hall"]
+
+
+def test_a_room_knows_which_rooms_are_empty(client, a, day):  # noqa: F811
+    hall = post(client, "rooms", building_id=a["buildings"], name="Hall", floor=0)
+    add_benches(client, hall["id"], (2, False))
+    choose(client, day, a["rooms"], hall["id"])
+    make(client, day)
+    rooms = read_room(client, day, a["rooms"])["rooms"]
+    assert {room["name"]: room["is_empty"] for room in rooms} == {"101": False, "Hall": True}
 
 
 def test_faculty_admin_stays_in_own_faculty(client, admin_a, a, b, day):  # noqa: F811

@@ -75,9 +75,34 @@ class PlanRoomName(BaseModel):
     building_code: str
 
 
+class PlanRoomChoice(PlanRoomName):
+    is_empty: bool  # nobody sits there
+
+
 class PlanRoomSummary(PlanRoomName):
     student_count: int
     problems: ProblemCount
+
+
+class PlanBench(BaseModel):
+    row_number: int
+    column_number: int
+    seats: int
+    is_broken: bool
+
+
+class MapSeat(BaseModel):
+    """A taken seat on the small map of a room. Without the student."""
+
+    row_number: int
+    column_number: int
+    seat_number: int
+    paper_id: int
+
+
+class PlanRoomMap(PlanRoomSummary):
+    benches: list[PlanBench]
+    seats: list[MapSeat]
 
 
 class PlanRead(BaseModel):
@@ -90,14 +115,8 @@ class PlanRead(BaseModel):
     moved_count: int  # students moved by hand
     settings: PlanSettings
     problems: ProblemCount
-    rooms: list[PlanRoomSummary]
-
-
-class PlanBench(BaseModel):
-    row_number: int
-    column_number: int
-    seats: int
-    is_broken: bool
+    papers: list[PlanPaper]
+    rooms: list[PlanRoomMap]
 
 
 class PlanSeat(BaseModel):
@@ -120,7 +139,7 @@ class PlanRoomRead(PlanRoomSummary):
     version: UUID
     is_published: bool
     is_outdated: bool
-    rooms: list[PlanRoomName]  # every room of the plan
+    rooms: list[PlanRoomChoice]  # every room of the plan
     papers: list[PlanPaper]
     benches: list[PlanBench]
     seats: list[PlanSeat]
@@ -152,6 +171,7 @@ class PrintRoom(PlanRoomName):
 class PlanPrint(BaseModel):
     """A published plan with everything the printed pages need."""
 
+    exam_id: int
     exam_name: str
     start_time: time
     held_on: date

@@ -98,6 +98,7 @@ def read_status(db: Session, day: ExamDay) -> dict:
         )
     is_running = is_worker_running(db)
     return {
+        "exam_id": plan["exam_id"],
         "exam_name": plan["exam_name"],
         "held_on": plan["held_on"],
         "mode": settings.email_mode,

@@ -35,6 +35,7 @@ def read_sheets(client, day):  # noqa: F811
 def test_print_data(client, a, published):  # noqa: F811
     data = read_print(client, published)
     assert (data["exam_name"], data["held_on"]) == ("First Term", "2027-01-05")
+    assert data["exam_id"] == published["exam_id"]
     assert data["start_time"] == "10:00:00"
     assert data["is_outdated"] is False
     [room] = data["rooms"]
