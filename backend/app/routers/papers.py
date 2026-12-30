@@ -11,7 +11,7 @@ from app.schemas.exams import (
     PaperUpdate,
     ResitCreate,
 )
-from app.services import crud, exams, permissions, sittings
+from app.services import exams, permissions, sittings
 
 router = APIRouter(prefix="/papers", tags=["papers"])
 
@@ -35,8 +35,7 @@ def update_paper(
 
 @router.delete("/{paper_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_paper(paper_id: PathId, user: CurrentUser, db: DbSession) -> None:
-    permissions.get_row(db, user, Paper, paper_id)
-    crud.delete_row(db, Paper, paper_id, in_use="This paper is still in use.")
+    exams.delete_paper(db, permissions.get_row(db, user, Paper, paper_id))
 
 
 @router.get("/{paper_id}/students")

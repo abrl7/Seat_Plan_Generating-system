@@ -11,6 +11,7 @@ import Explorer from './pages/Explorer.jsx'
 import Login from './pages/Login.jsx'
 import PaperStudents from './pages/PaperStudents.jsx'
 import PlanRoom from './pages/PlanRoom.jsx'
+import PrintPlan from './pages/PrintPlan.jsx'
 import RoomLayout from './pages/RoomLayout.jsx'
 import SectionStudents from './pages/SectionStudents.jsx'
 import { UserContext } from './useUser.js'
@@ -90,6 +91,7 @@ export default function App() {
               }
             />
             <Route path="/exams/days/:dayId/rooms/:roomId" element={<PlanRoom />} />
+            <Route path="/exams/days/:dayId/print/:kind" element={<PrintPlan />} />
             <Route path="/exams/days/:dayId" element={<ExamDay />} />
             <Route path="/exams/papers/:paperId" element={<PaperStudents />} />
             <Route path="/exams/*" element={<Exams />} />

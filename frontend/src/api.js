@@ -8,7 +8,7 @@ export function setLoggedOutHandler(handler) {
   onLoggedOut = handler
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, isFile = false } = {}) {
   let response
   try {
     response = await fetch(`/api/${path}`, {
@@ -26,7 +26,8 @@ async function request(path, { method = 'GET', body } = {}) {
     error.status = response.status
     throw error
   }
-  return response.status === 204 ? null : response.json()
+  if (response.status === 204) return null
+  return isFile ? response.blob() : response.json()
 }
 
 async function readError(response) {
@@ -67,6 +68,27 @@ export const makePlan = (dayId, settings) =>
 
 export const deletePlan = (dayId) =>
   request(`exam-days/${dayId}/plan`, { method: 'DELETE' })
+
+export const updatePlan = (dayId, version) =>
+  request(`exam-days/${dayId}/plan/update`, { method: 'POST', body: { version } })
+
+export const publishPlan = (dayId, version) =>
+  request(`exam-days/${dayId}/plan/publish`, { method: 'POST', body: { version } })
+
+export const unpublishPlan = (dayId) =>
+  request(`exam-days/${dayId}/plan/unpublish`, { method: 'POST' })
+
+export const findPlanStudents = (dayId, search) =>
+  request(`exam-days/${dayId}/plan/students?${new URLSearchParams({ search })}`)
+
+// seat is { version, room_id, row_number, column_number, seat_number }.
+export const movePlanStudent = (dayId, studentId, seat) =>
+  request(`exam-days/${dayId}/plan/students/${studentId}`, { method: 'PUT', body: seat })
+
+export const getPlanForPrinting = (dayId) => request(`exam-days/${dayId}/plan/print`)
+
+export const getPlanAsExcel = (dayId) =>
+  request(`exam-days/${dayId}/plan/excel`, { isFile: true })
 
 export const getPlanRoom = (dayId, roomId) =>
   request(`exam-days/${dayId}/plan/rooms/${roomId}`)

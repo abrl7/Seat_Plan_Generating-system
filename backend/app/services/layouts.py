@@ -19,6 +19,24 @@ def usable_seats() -> ScalarSelect:
     )
 
 
+def label_benches(benches: list[dict]) -> dict[tuple[int, int], str]:
+    """The label of each position with a bench: A1, A2, B1.
+
+    Gaps get no number and empty rows get no letter. labelGrid in the frontend's
+    layout.js does the same, so change both together.
+    """
+    labels = {}
+    letters = numbers = last_row = 0
+    for row, column in sorted((b["row_number"], b["column_number"]) for b in benches):
+        if row != last_row:
+            letters, numbers, last_row = letters + 1, 0, row
+        numbers += 1
+        # 1 -> A and 26 -> Z. After that, 27 -> AA. A room has at most 30 rows.
+        letter = chr(64 + letters) if letters <= 26 else f"A{chr(64 + letters - 26)}"
+        labels[row, column] = f"{letter}{numbers}"
+    return labels
+
+
 def read_layout(db: Session, room: Room) -> LayoutRead:
     benches = db.scalars(
         select(Bench)

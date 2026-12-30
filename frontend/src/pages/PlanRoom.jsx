@@ -1,26 +1,55 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { getPlanRoom } from '../api.js'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { getPlanRoom, movePlanStudent } from '../api.js'
+import SeatGrid from '../components/SeatGrid.jsx'
 import { formatDate } from '../dates.js'
 import { studentText } from '../routine.js'
 import { seatGrid, styleOfPapers } from '../seatPlan.js'
 
-// One room of a seat plan: who sits where, bench by bench.
+const roomName = (room) => `${room.building_code} ${room.name}`
+
+// One room of a seat plan: who sits where, bench by bench. In a draft, students
+// can be moved: choose one, then choose another seat. The choice is kept while you
+// go to another room, which is how a student moves between rooms.
 export default function PlanRoom() {
   const { dayId, roomId } = useParams()
+  const [searchParams] = useSearchParams()
+  const foundId = Number(searchParams.get('student')) // from "Find a student"
+  const navigate = useNavigate()
   const [room, setRoom] = useState(null)
   const [error, setError] = useState('')
+  const [chosen, setChosen] = useState(null) // the student who will move
+  const [lastMove, setLastMove] = useState(null) // { text, warning, undo }
+  const [moveError, setMoveError] = useState('')
+  const [moving, setMoving] = useState(false)
+
+  const load = useCallback(() => getPlanRoom(dayId, roomId), [dayId, roomId])
 
   useEffect(() => {
     let ignore = false
-    getPlanRoom(dayId, roomId).then(
-      (result) => !ignore && setRoom(result),
+    load().then(
+      (result) => {
+        if (ignore) return
+        setRoom(result)
+        setError('')
+        const found = result.seats.find(({ student_id }) => student_id === foundId)
+        if (found) setChosen({ ...found, room_id: result.id })
+      },
       (problem) => !ignore && setError(problem.message),
     )
     return () => {
       ignore = true
     }
-  }, [dayId, roomId])
+  }, [load, foundId])
+
+  // A big room doesn't fit on the screen, so show the student who was searched for.
+  const isLoaded = room?.id === Number(roomId)
+  useEffect(() => {
+    if (!isLoaded || !foundId) return
+    document
+      .querySelector('.plan-seat.chosen')
+      ?.scrollIntoView({ block: 'center', inline: 'center' })
+  }, [isLoaded, foundId])
 
   if (error) {
     return (
@@ -29,11 +58,61 @@ export default function PlanRoom() {
       </p>
     )
   }
-  if (!room) return <p>Loading…</p>
+  // While another room loads, the old one must not be shown under its address.
+  if (!isLoaded) return <p>Loading…</p>
+
+  async function move(student, seat, text, undo) {
+    setMoving(true)
+    setMoveError('')
+    try {
+      const { same_paper } = await movePlanStudent(dayId, student.student_id, {
+        version: room.version,
+        ...seat,
+      })
+      setLastMove({
+        text,
+        warning:
+          same_paper.length > 0 &&
+          `${same_paper.join(' and ')} now ${same_paper.length === 1 ? 'has' : 'have'} the same paper as a neighbour.`,
+        undo,
+      })
+      setChosen(null)
+    } catch (problem) {
+      setMoveError(problem.message)
+    }
+    // Also after an error, because someone else may have changed the plan.
+    try {
+      setRoom(await load())
+    } catch (problem) {
+      setError(problem.message)
+    }
+    setMoving(false)
+  }
+
+  function handleChoose(student, position) {
+    if (moving) return
+    if (!chosen) {
+      setChosen({ ...student, room_id: room.id })
+      setLastMove(null)
+      setMoveError('')
+    } else if (student?.student_id === chosen.student_id) {
+      setChosen(null)
+    } else {
+      const { room_id, row_number, column_number, seat_number } = chosen
+      move(
+        chosen,
+        { room_id: room.id, ...position },
+        student
+          ? `${chosen.roll_number} and ${student.roll_number} swapped seats.`
+          : `${chosen.roll_number} moved to ${roomName(room)}.`,
+        // Going back to the old seat also undoes a swap.
+        { student: chosen, seat: { room_id, row_number, column_number, seat_number } },
+      )
+    }
+  }
 
   const styles = styleOfPapers(room.papers)
   const grid = seatGrid(room.benches, room.seats)
-  const name = `${room.building_code} ${room.name}`
   const hasProblems = room.problems.never + room.problems.avoid > 0
 
   return (
@@ -42,14 +121,13 @@ export default function PlanRoom() {
         <Link to="/exams">All exams</Link>
         <Link to={`/exams/${room.exam_id}`}>{room.exam_name}</Link>
         <Link to={`/exams/days/${dayId}`}>{formatDate(room.held_on)}</Link>
-        <span aria-current="page">{name}</span>
+        <span aria-current="page">{roomName(room)}</span>
       </nav>
-      <h2>{name}</h2>
+      <h2>{roomName(room)}</h2>
       {room.is_outdated && (
         <div className="notice warning" role="alert">
           <p>
-            <strong>This plan is out of date.</strong> Go back to the date to make a new
-            one.
+            <strong>This plan is out of date.</strong> Go back to the date to update it.
           </p>
         </div>
       )}
@@ -64,12 +142,67 @@ export default function PlanRoom() {
             </li>
           ))}
       </ul>
-      {hasProblems && (
-        <p className="hint">
-          A red frame marks students who have the same paper as a neighbour.
-        </p>
-      )}
-      <SeatGrid grid={grid} styles={styles} />
+      <p className="hint">
+        {room.is_published
+          ? 'This plan is published, so nobody can be moved.'
+          : 'To move a student, choose them and then another seat.'}
+        {hasProblems &&
+          ' A red frame marks students who have the same paper as a neighbour.'}
+      </p>
+      <SeatGrid
+        grid={grid}
+        styles={styles}
+        selectedId={chosen?.student_id}
+        onChoose={room.is_published ? undefined : handleChoose}
+      />
+
+      <div className="move-bar" role="status">
+        {moveError && <p className="error">{moveError}</p>}
+        {chosen && (
+          <>
+            <p>
+              <strong>{chosen.roll_number}</strong> {chosen.full_name}
+              {!room.is_published && '. Now choose an empty seat, or a student to swap with.'}
+            </p>
+            <div className="actions">
+              {!room.is_published && room.rooms.length > 1 && (
+                <select
+                  aria-label="Go to another room"
+                  value={room.id}
+                  onChange={(event) =>
+                    navigate(`/exams/days/${dayId}/rooms/${event.target.value}`)
+                  }
+                >
+                  {room.rooms.map((other) => (
+                    <option key={other.id} value={other.id}>
+                      {roomName(other)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button onClick={() => setChosen(null)}>Cancel</button>
+            </div>
+          </>
+        )}
+        {!chosen && lastMove && (
+          <>
+            <p>
+              {lastMove.text}{' '}
+              {lastMove.warning && <span className="error">{lastMove.warning}</span>}
+            </p>
+            {lastMove.undo && (
+              <button
+                disabled={moving}
+                onClick={() =>
+                  move(lastMove.undo.student, lastMove.undo.seat, 'Undone.', null)
+                }
+              >
+                Undo
+              </button>
+            )}
+          </>
+        )}
+      </div>
 
       <h3>Students ({room.student_count})</h3>
       <StudentTable grid={grid} seats={room.seats} styles={styles} />
@@ -79,59 +212,6 @@ export default function PlanRoom() {
 
 function PaperMark({ style }) {
   return <span className={`paper-mark ${style.color}`}>{style.letter}</span>
-}
-
-function SeatGrid({ grid, styles }) {
-  // Every bench is equally wide, like in the seating engine.
-  const mostSeats = Math.max(...grid.flat().map((bench) => bench?.students.length ?? 0))
-  return (
-    <div className="grid-scroll" tabIndex={0} role="group" aria-label="Seats">
-      <table className="bench-grid" style={{ '--most-seats': mostSeats }}>
-        <caption>Front of the room</caption>
-        <tbody>
-          {grid.map((row, r) => (
-            <tr key={r}>
-              {row.map((bench, c) => (
-                <td key={c}>
-                  {bench ? <Bench bench={bench} styles={styles} /> : <div className="aisle" />}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function Bench({ bench, styles }) {
-  return (
-    <div className={bench.is_broken ? 'plan-bench broken' : 'plan-bench'}>
-      <small>
-        {bench.label}
-        {bench.is_broken && ' broken'}
-      </small>
-      {!bench.is_broken && (
-        <div className="plan-seats">
-          {bench.students.map((student, index) => (
-            <Seat key={index} student={student} style={styles.get(student?.paper_id)} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Seat({ student, style }) {
-  if (!student) return <div className="plan-seat">–</div>
-  return (
-    <div
-      className={`plan-seat ${style.color} ${student.broken_rule ? 'problem' : ''}`}
-      title={student.full_name}
-    >
-      <strong>{style.letter}</strong> {student.roll_number}
-    </div>
-  )
 }
 
 function StudentTable({ grid, seats, styles }) {

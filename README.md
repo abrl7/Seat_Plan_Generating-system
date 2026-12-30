@@ -3,10 +3,10 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 6.** Admins can log in, manage the university structure and
+> **Status: Phase 7.** Admins can log in, manage the university structure and
 > buildings, set up each classroom bench by bench, import students from a CSV file,
-> enter an exam's routine, choose rooms for each date, and make seat plans.
-> Publishing, printing and emails are planned. The app isn't ready for a public
+> enter an exam's routine, choose rooms for each date, and make, change, publish,
+> print and export seat plans. Emails are planned. The app isn't ready for a public
 > server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
@@ -91,6 +91,7 @@ It also lets you back in if every super admin is ever locked out.
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 | Manage internal exams | All faculties | Own faculty only |
 | Manage board exams | Yes | No |
+| Publish seat plans | Yes | Internal exams of their faculty |
 
 - A super admin adds other admins with a temporary password, which must be changed
   at the first login. Forgotten passwords are reset the same way.
@@ -184,6 +185,41 @@ Use `remove` instead of `create` to delete them again.
 - A plan doesn't change by itself. If students, papers, rooms or benches change later,
   the app says that the plan is out of date.
 
+### Change and publish a plan
+
+A new plan is a **draft**. You can change it until you publish it.
+
+- **Find a student:** search for a roll number or name under the list of rooms.
+- **Move a student:** open the room, choose the student, then choose an empty seat, or
+  another student to swap with. To use another room, pick it at the bottom of the
+  screen first. The app warns you if neighbours now have the same paper.
+- **Seat new students:** if students were added or left, this button updates the plan
+  without moving anyone else. If benches changed, make a new plan instead.
+- **Publish:** this locks the plan, and the papers and rooms of that date. A plan that is
+  out of date can't be published.
+- **After publishing:** for a late student, choose **Unpublish**, then **Seat new
+  students**, then **Publish** again.
+
+Making a new plan undoes all changes by hand. The app tells you how many there are.
+
+### Print and export
+
+Publish the plan first. Then open the exam date and look under **Print and export**.
+
+| Page | For | Shows names |
+|---|---|---|
+| Notice board list | Students: all roll numbers by room | No |
+| Room door pages | Students: the benches of one room on one page | No |
+| Attendance sheets | Invigilators: a list to sign, with seats | Yes |
+| Excel file | The exam office: every student, and a count for each room | Yes |
+
+- **Print or save as PDF** opens the browser's print window. Choose A4 there. To get a PDF,
+  choose "Save as PDF" as the printer.
+- To print only one room again, choose it at the top of the page.
+- The drawing of a room always fits on one page, so letters are very small for a hall
+  with hundreds of seats. Print those on A3, or use the notice board list.
+- If you change a published plan, print the pages again.
+
 ## Setting up a classroom
 
 Open **Buildings**, then a building, then a room. It works on a phone, so you can
@@ -269,6 +305,7 @@ frontend/
     dates.js       Shows dates and times
     routine.js     Counts the students of papers and dates
     seatPlan.js    Prepares a room of a seat plan for drawing
+    printing.js    Prepares a published plan for printing
     layout.js      The classroom grid: painting, copying, labels and totals
     layoutDraft.js Keeps unsaved classroom changes in the browser
     pages/
@@ -317,6 +354,6 @@ least one section, so a new batch starts with Section A.
 4. Students and CSV import (done)
 5. Exams, papers and resitting students (done)
 6. Rooms for each date and the seating engine (done)
-7. Review, publish, print and Excel export
+7. Review, publish, print and Excel export (done)
 8. Email notifications
 9. Deployment

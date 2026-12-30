@@ -7,9 +7,10 @@ from the database and stores the result.
 import hashlib
 import re
 from collections import Counter, defaultdict
+from collections.abc import Collection
 from dataclasses import asdict, dataclass
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.errors import BadRequestError, ConflictError, NotFoundError
@@ -26,7 +27,7 @@ from app.models import (
     SeatPlan,
     Student,
 )
-from app.services import availability, crud, seating, sittings
+from app.services import availability, crud, layouts, seating, sittings, students
 from app.services.seating import Placement, Rule, Settings
 
 
@@ -38,6 +39,12 @@ class PlanInput:
     rooms: list[seating.Room]
     benches: dict[int, list[dict]]  # of each room, with the broken ones
 
+    def paper_of_student(self) -> dict[int, int]:
+        """Everyone who needs a seat, in the order of the lists."""
+        return {
+            student_id: paper.id for paper in self.papers for student_id in paper.students
+        }
+
     def fingerprint(self) -> str:
         papers = sorted((paper.id, list(paper.students)) for paper in self.papers)
         rooms = sorted(
@@ -47,21 +54,15 @@ class PlanInput:
         return hashlib.sha256(repr((papers, rooms)).encode()).hexdigest()
 
 
+SEARCH_LIMIT = 20  # enough to see that the search must be more exact
+
+
 def make_plan(db: Session, day_id: int, settings: Settings) -> None:
     """Make a plan and replace the earlier one."""
     # Papers, rooms and the date can't change until we have finished.
-    day = availability.lock_day(db, day_id)
-    clashes = [
-        clash
-        for clash in sittings.find_clashes(db, [day.held_on])
-        if day.exam_id in clash["exam_ids"]
-    ]
-    if clashes:
-        raise ConflictError(
-            f"{clashes[0]['roll_number']} has more than one paper on this date. "
-            "Solve all clashes first."
-        )
-    data = _collect(db, day)
+    day = availability.lock_draft_day(db, day_id)
+    check_clashes(db, day)
+    data = collect(db, day)
     _check_seats(data, settings)
     placements = seating.make_plan(data.rooms, data.papers, settings)
 
@@ -72,13 +73,40 @@ def make_plan(db: Session, day_id: int, settings: Settings) -> None:
         )
         db.add(plan)
         db.flush()  # sends the INSERT now, which gives plan its id
+        insert_rooms(db, plan, data, data.benches)
+        insert_placements(db, plan, placements)
+
+
+def check_clashes(db: Session, day: ExamDay) -> None:
+    clashes = [
+        clash
+        for clash in sittings.find_clashes(db, [day.held_on])
+        if day.exam_id in clash["exam_ids"]
+    ]
+    if clashes:
+        raise ConflictError(
+            f"{clashes[0]['roll_number']} has more than one paper on this date. "
+            "Solve all clashes first."
+        )
+
+
+def insert_rooms(
+    db: Session, plan: SeatPlan, data: PlanInput, room_ids: Collection[int]
+) -> None:
+    if room_ids:
         db.execute(
             insert(PlanRoom),
             [
-                {"plan_id": plan.id, "room_id": room.id, "benches": data.benches[room.id]}
-                for room in data.rooms
+                {"plan_id": plan.id, "room_id": room_id, "benches": data.benches[room_id]}
+                for room_id in room_ids
             ],
         )
+
+
+def insert_placements(
+    db: Session, plan: SeatPlan, placements: list[Placement]
+) -> None:
+    if placements:
         db.execute(
             insert(SeatAssignment),
             [
@@ -96,8 +124,9 @@ def make_plan(db: Session, day_id: int, settings: Settings) -> None:
         )
 
 
-def delete_plan(db: Session, day: ExamDay) -> None:
-    removed = db.execute(delete(SeatPlan).where(SeatPlan.exam_day_id == day.id))
+def delete_plan(db: Session, day_id: int) -> None:
+    availability.lock_draft_day(db, day_id)
+    removed = db.execute(delete(SeatPlan).where(SeatPlan.exam_day_id == day_id))
     db.commit()
     if removed.rowcount == 0:
         raise NotFoundError("This date has no seat plan.")
@@ -108,23 +137,28 @@ def read_plan(db: Session, day: ExamDay) -> dict | None:
     plan = db.scalar(select(SeatPlan).where(SeatPlan.exam_day_id == day.id))
     if plan is None:
         return None
-    settings = _settings_of(plan)
-    placements = _read_placements(db, plan)
+    settings = settings_of(plan)
+    placements = read_placements(db, plan)
     problems = seating.find_problems(placements, settings)
     students_in = Counter(placement.room_id for placement in placements)
     problems_in = defaultdict(list)
     for problem in problems:
         problems_in[problem[0].room_id].append(problem)
 
-    rooms = db.execute(
-        select(Room.id, Room.name, Building.code.label("building_code"))
-        .join(PlanRoom, PlanRoom.room_id == Room.id)
-        .join(Building, Room.building_id == Building.id)
-        .where(PlanRoom.plan_id == plan.id)
-    ).mappings()
+    data = collect(db, day)
+    paper_of = data.paper_of_student()
+    seated = {placement.student_id: placement.paper_id for placement in placements}
+    moved = select(func.count()).where(
+        SeatAssignment.plan_id == plan.id, SeatAssignment.is_moved
+    )
     return {
         "created_at": plan.created_at,
-        "is_outdated": _is_outdated(db, day, plan),
+        "version": plan.version,
+        "published_at": plan.published_at,
+        "is_outdated": data.fingerprint() != plan.fingerprint,
+        "to_seat": len(paper_of.items() - seated.items()),
+        "to_remove": len(seated.keys() - paper_of.keys()),
+        "moved_count": db.scalar(moved),
         "settings": asdict(settings),
         "problems": _count(problems),
         "rooms": [
@@ -133,7 +167,7 @@ def read_plan(db: Session, day: ExamDay) -> dict | None:
                 "student_count": students_in[room["id"]],
                 "problems": _count(problems_in[room["id"]]),
             }
-            for room in sorted(rooms, key=_room_order)
+            for room in list_rooms(db, plan)
         ],
     }
 
@@ -147,8 +181,8 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
     room = db.get(Room, room_id)
     exam = db.get(Exam, day.exam_id)
 
-    placements = _read_placements(db, plan, room_id)
-    problems = seating.find_problems(placements, _settings_of(plan))
+    placements = read_placements(db, plan, room_id)
+    problems = seating.find_problems(placements, settings_of(plan))
     broken_rule_of = {}
     for first, second, _, rule in problems:
         for placement in (first, second):
@@ -156,7 +190,7 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
                 broken_rule_of[placement.student_id] = rule
 
     in_room = (SeatAssignment.plan_id == plan.id, SeatAssignment.room_id == room_id)
-    students = db.execute(
+    seats = db.execute(
         select(
             SeatAssignment.row_number,
             SeatAssignment.column_number,
@@ -181,7 +215,10 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
         "exam_id": exam.id,
         "exam_name": exam.name,
         "held_on": day.held_on,
-        "is_outdated": _is_outdated(db, day, plan),
+        "version": plan.version,
+        "is_published": plan.published_at is not None,
+        "is_outdated": is_outdated(db, day, plan),
+        "rooms": list_rooms(db, plan),
         "student_count": len(placements),
         "problems": _count(problems),
         # Papers without students here stay in the list, so that a paper has the
@@ -198,12 +235,78 @@ def read_room(db: Session, day: ExamDay, room_id: int) -> dict:
         "benches": plan_room.benches,
         "seats": [
             {**student, "broken_rule": broken_rule_of.get(student["student_id"])}
-            for student in students
+            for student in seats
         ],
     }
 
 
-def _collect(db: Session, day: ExamDay) -> PlanInput:
+def find_students(db: Session, day: ExamDay, search: str) -> dict:
+    """Where the students matching a search sit."""
+    filters = [SeatPlan.exam_day_id == day.id, *students.matching(search)]
+    query = (
+        select(
+            Student.id.label("student_id"),
+            Student.roll_number,
+            Student.full_name,
+            Paper.subject,
+            Room.id.label("room_id"),
+            Room.name.label("room_name"),
+            Building.code.label("building_code"),
+            SeatAssignment.row_number,
+            SeatAssignment.column_number,
+            SeatAssignment.seat_number,
+            PlanRoom.benches,
+        )
+        .select_from(SeatAssignment)
+        .join(SeatPlan, SeatAssignment.plan_id == SeatPlan.id)
+        .join(
+            PlanRoom,
+            (PlanRoom.plan_id == SeatAssignment.plan_id)
+            & (PlanRoom.room_id == SeatAssignment.room_id),
+        )
+        .join(Room, SeatAssignment.room_id == Room.id)
+        .join(Building, Room.building_id == Building.id)
+        .join(Student, SeatAssignment.student_id == Student.id)
+        .join(Paper, SeatAssignment.paper_id == Paper.id)
+        .where(*filters)
+    )
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = db.execute(query.order_by(Student.roll_number).limit(SEARCH_LIMIT))
+    return {
+        "total": total,
+        "items": [
+            {
+                **row,
+                "bench": layouts.label_benches(row["benches"])[
+                    row["row_number"], row["column_number"]
+                ],
+            }
+            for row in rows.mappings()
+        ],
+    }
+
+
+def is_outdated(db: Session, day: ExamDay, plan: SeatPlan) -> bool:
+    return collect(db, day).fingerprint() != plan.fingerprint
+
+
+def list_rooms(db: Session, plan: SeatPlan) -> list[dict]:
+    rooms = db.execute(
+        select(
+            Room.id,
+            Room.name,
+            Room.floor,
+            Building.code.label("building_code"),
+            Building.name.label("building_name"),
+        )
+        .join(PlanRoom, PlanRoom.room_id == Room.id)
+        .join(Building, Room.building_id == Building.id)
+        .where(PlanRoom.plan_id == plan.id)
+    ).mappings()
+    return [dict(room) for room in sorted(rooms, key=_room_order)]
+
+
+def collect(db: Session, day: ExamDay) -> PlanInput:
     papers = db.scalars(
         select(Paper).where(Paper.exam_day_id == day.id).order_by(Paper.id)
     )
@@ -248,14 +351,14 @@ def _collect(db: Session, day: ExamDay) -> PlanInput:
 
 
 def _check_seats(data: PlanInput, settings: Settings) -> None:
-    students = sum(len(paper.students) for paper in data.papers)
-    if students == 0:
+    needed = sum(len(paper.students) for paper in data.papers)
+    if needed == 0:
         raise BadRequestError("Nobody has a paper on this date yet.")
     seats = seating.count_seats(data.rooms, settings.leave_gap)
-    if seats >= students:
+    if seats >= needed:
         return
-    message = f"{students} students, but only {seats} seats. Choose more rooms"
-    if settings.leave_gap and seating.count_seats(data.rooms, False) >= students:
+    message = f"{needed} students, but only {seats} seats. Choose more rooms"
+    if settings.leave_gap and seating.count_seats(data.rooms, False) >= needed:
         message += ", or use every seat of a bench"
     raise BadRequestError(f"{message}.")
 
@@ -268,7 +371,7 @@ def _room_order(room) -> tuple:
     return room["building_code"], name, room["id"]
 
 
-def _settings_of(plan: SeatPlan) -> Settings:
+def settings_of(plan: SeatPlan) -> Settings:
     return Settings(
         fill_order=seating.FillOrder(plan.fill_order),
         side_rule=Rule(plan.side_rule),
@@ -279,11 +382,7 @@ def _settings_of(plan: SeatPlan) -> Settings:
     )
 
 
-def _is_outdated(db: Session, day: ExamDay, plan: SeatPlan) -> bool:
-    return _collect(db, day).fingerprint() != plan.fingerprint
-
-
-def _read_placements(
+def read_placements(
     db: Session, plan: SeatPlan, room_id: int | None = None
 ) -> list[Placement]:
     """The stored seats, in the form that seating.py works with."""

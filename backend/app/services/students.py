@@ -9,6 +9,19 @@ from app.services import permissions
 PAGE_SIZE = 50
 
 
+def matching(search: str) -> list:
+    """Filters on Student for a search text."""
+    # Every word must match, so "ram sharma" also finds "Ram Bahadur Sharma".
+    # autoescape: a typed % or _ is searched for, instead of matching anything.
+    return [
+        or_(
+            Student.roll_number.icontains(word, autoescape=True),
+            Student.full_name.icontains(word, autoescape=True),
+        )
+        for word in search.split()
+    ]
+
+
 def list_students(
     db: Session, user: User, *, section_id: int | None, search: str, page: int
 ) -> dict:
@@ -16,15 +29,7 @@ def list_students(
     filters = [Student.id.in_(allowed_ids)]
     if section_id is not None:
         filters.append(Student.section_id == section_id)
-    # Every word must match, so "ram sharma" also finds "Ram Bahadur Sharma".
-    # autoescape: a typed % or _ is searched for, instead of matching anything.
-    for word in search.split():
-        filters.append(
-            or_(
-                Student.roll_number.icontains(word, autoescape=True),
-                Student.full_name.icontains(word, autoescape=True),
-            )
-        )
+    filters += matching(search)
 
     total = db.scalar(select(func.count()).select_from(Student).where(*filters))
     # Deleting the only student on the last page would leave an empty page, so

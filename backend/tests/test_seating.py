@@ -7,9 +7,11 @@ from app.services.seating import (
     Direction,
     FillOrder,
     Paper,
+    Placement,
     Room,
     Rule,
     Settings,
+    add_students,
     count_problems,
     count_seats,
     find_neighbours,
@@ -169,3 +171,25 @@ def test_too_few_seats():
 def test_same_input_gives_the_same_plan():
     rooms, papers = [make_room(1), make_room(2, 5, (2, 4))], make_papers(40, 25, 10)
     assert make_plan(rooms, papers, Settings()) == make_plan(rooms, papers, Settings())
+
+
+def test_late_students_get_the_best_empty_seat():
+    room = make_room(rows=2, columns=(3,))
+    sitting = [Placement(1, make_seat(1, 1, 1, 3), 1, 100)]
+    [added] = add_students([room], [(7, 1)], sitting, Settings())
+    assert (added.seat.row, added.seat.number) == (2, 2)  # not beside or behind
+    [added] = add_students([room], [(7, 2)], sitting, Settings())
+    assert (added.seat.row, added.seat.number) == (2, 1)  # another paper may
+
+
+def test_late_students_open_a_new_room_only_if_needed():
+    rooms = [make_room(1, 1, (3,)), make_room(2, 1, (3,))]
+    sitting = [Placement(2, make_seat(1, 1, 1, 3), 1, 100)]
+    added = add_students(rooms, [(7, 1), (8, 1)], sitting, Settings())
+    assert [(p.room_id, p.seat.number) for p in added] == [(2, 3), (1, 1)]
+
+
+def test_late_students_keep_the_gap_and_can_run_out_of_seats():
+    room, late = make_room(rows=1, columns=(3,)), [(n, 1) for n in range(5)]
+    assert len(add_students([room], late, [], Settings(leave_gap=True))) == 2
+    assert len(add_students([room], late, [], Settings())) == 3

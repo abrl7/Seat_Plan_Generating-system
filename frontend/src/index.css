@@ -448,7 +448,7 @@ button[aria-pressed='true'] {
 }
 
 .plan-bench {
-  width: calc(var(--most-seats) * 4.5rem);
+  width: calc(var(--most-seats) * var(--seat-width, 4.5rem));
   padding: 0.125rem;
   border: 1px solid var(--border);
   border-radius: 0.375rem;
@@ -530,4 +530,184 @@ button[aria-pressed='true'] {
 
 .paper-7 {
   background: #e3ddd3;
+}
+
+button.plan-seat {
+  color: inherit;
+  text-align: left;
+}
+
+.plan-seat.chosen {
+  outline: 3px solid var(--accent);
+  outline-offset: -1px;
+}
+
+button.plan-seat.chosen {
+  color: #fff;
+}
+
+/* Stays in view while you look for a seat in a tall room. */
+.move-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #f5f6f8;
+}
+
+.move-bar:not(:empty) {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.move-bar p {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Printed pages. On the screen, each looks like a sheet of paper. */
+.sheet {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  /* Browsers leave out background colors when printing, unless told not to. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.print-heading {
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.print-heading h2,
+.print-heading p {
+  margin: 0;
+}
+
+.sheet h3 {
+  margin: 1rem 0 0.25rem;
+}
+
+.sheet h4 {
+  margin: 0.5rem 0 0.125rem;
+  font-size: 0.875rem;
+}
+
+.roll-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0 0.75rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.notice-room {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.preview-scroll {
+  overflow-x: auto;
+}
+
+/* A4 landscape without its margins, and a little less so nothing spills over. */
+.door-page {
+  display: flex;
+  flex-direction: column;
+  width: 276mm;
+  height: 188mm;
+}
+
+.door-page .legend {
+  justify-content: center;
+  margin: 0 0 0.5rem;
+}
+
+.fit {
+  flex: 1;
+  min-height: 0;
+}
+
+.fit-drawing {
+  width: max-content;
+  margin: 0 auto;
+}
+
+/* On the screen, seats are taller so they are easy to tap. */
+.fit-drawing .plan-seat {
+  min-height: 0;
+}
+
+.attendance table {
+  margin-top: 1rem;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.attendance th,
+.attendance td {
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  border: 1px solid #8a93a1;
+}
+
+.attendance .signature {
+  width: 30%;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 2fr;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+}
+
+@media print {
+  :root {
+    background: none;
+  }
+
+  main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .topbar,
+  .no-print {
+    display: none;
+  }
+
+  .sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .preview-scroll,
+  .sheet .grid-scroll {
+    overflow: visible;
+  }
+
+  /* Each room starts on a new page, without an empty page at the end. */
+  .door-page:not(:last-child),
+  .attendance:not(:last-child) {
+    break-after: page;
+  }
+
+  .sheet h3,
+  .sheet h4 {
+    break-after: avoid;
+  }
+
+  .sheet li,
+  .sheet tr,
+  .totals {
+    break-inside: avoid;
+  }
 }

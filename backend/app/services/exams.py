@@ -164,7 +164,7 @@ def read_routine(db: Session, exam: Exam, day_id: int | None = None) -> list[dic
 
 
 def move_day(db: Session, day_id: int, held_on: date) -> ExamDay:
-    day = availability.lock_day(db, day_id)
+    day = availability.lock_draft_day(db, day_id)
     batch_ids = list(
         db.scalars(
             select(PaperBatch.batch_id)
@@ -184,8 +184,13 @@ def move_day(db: Session, day_id: int, held_on: date) -> ExamDay:
     return day
 
 
+def delete_day(db: Session, day_id: int) -> None:
+    availability.lock_draft_day(db, day_id)
+    crud.delete_row(db, ExamDay, day_id, in_use="This date is still in use.")
+
+
 def create_paper(db: Session, day_id: int, values: dict, batch_ids: list[int]) -> Paper:
-    day = availability.lock_day(db, day_id)
+    day = availability.lock_draft_day(db, day_id)
     _check_allowed(db, day, batch_ids)
     availability.check_batches(db, batch_ids, day.held_on)
     paper = Paper(exam_day_id=day.id, **values)
@@ -201,7 +206,7 @@ def update_paper(
 ) -> Paper:
     """Without batch_ids, the batches stay the same."""
     if batch_ids is not None:
-        day = availability.lock_day(db, paper.exam_day_id)
+        day = availability.lock_draft_day(db, paper.exam_day_id)
         _check_allowed(db, day, batch_ids)
         availability.check_batches(db, batch_ids, day.held_on, Paper.id != paper.id)
     with crud.saving(db):
@@ -211,6 +216,11 @@ def update_paper(
             db.execute(delete(PaperBatch).where(PaperBatch.paper_id == paper.id))
             _add_batches(db, paper, batch_ids)
     return paper
+
+
+def delete_paper(db: Session, paper: Paper) -> None:
+    availability.lock_draft_day(db, paper.exam_day_id)
+    crud.delete_row(db, Paper, paper.id, in_use="This paper is still in use.")
 
 
 def _add_batches(db: Session, paper: Paper, batch_ids: list[int]) -> None:

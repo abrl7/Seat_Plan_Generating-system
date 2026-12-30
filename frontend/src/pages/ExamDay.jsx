@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { deletePlan, getExamDay, getPlan, makePlan, saveDayRooms } from '../api.js'
+import {
+  deletePlan,
+  getExamDay,
+  getPlan,
+  makePlan,
+  publishPlan,
+  saveDayRooms,
+  unpublishPlan,
+  updatePlan,
+} from '../api.js'
 import CheckboxList from '../components/CheckboxList.jsx'
 import ClashWarning from '../components/ClashWarning.jsx'
 import PlanSection from '../components/PlanSection.jsx'
@@ -58,19 +67,25 @@ export default function ExamDay() {
       <ClashWarning clashes={day.clashes} />
       <RoomsForm
         day={day}
+        isLocked={Boolean(plan?.published_at)}
         onSave={(roomIds) => save(() => saveDayRooms(day.id, roomIds))}
       />
       <PlanSection
-        dayId={day.id}
+        day={day}
         plan={plan}
-        onMake={(settings) => save(() => makePlan(day.id, settings))}
-        onDelete={() => save(() => deletePlan(day.id))}
+        actions={{
+          make: (settings) => save(() => makePlan(day.id, settings)),
+          update: () => save(() => updatePlan(day.id, plan.version)),
+          publish: () => save(() => publishPlan(day.id, plan.version)),
+          unpublish: () => save(() => unpublishPlan(day.id)),
+          remove: () => save(() => deletePlan(day.id)),
+        }}
       />
     </>
   )
 }
 
-function RoomsForm({ day, onSave }) {
+function RoomsForm({ day, isLocked, onSave }) {
   const savedIds = day.rooms.filter((room) => room.is_chosen).map(({ id }) => id)
   const [chosenIds, setChosenIds] = useState(savedIds)
   const [error, setError] = useState('')
@@ -129,7 +144,7 @@ function RoomsForm({ day, onSave }) {
   }
   return (
     <form onSubmit={handleSubmit}>
-      <fieldset className="plain item-form" disabled={saving}>
+      <fieldset className="plain item-form" disabled={saving || isLocked}>
         <CheckboxList
           label="Rooms"
           options={options}
@@ -151,6 +166,9 @@ function RoomsForm({ day, onSave }) {
           Save
         </button>
       </div>
+      {isLocked && (
+        <p className="hint">The seat plan is published. Unpublish it to change rooms.</p>
+      )}
       {notice && !hasChanges && <p role="status">{notice}</p>}
       {error && (
         <p className="error" role="alert">

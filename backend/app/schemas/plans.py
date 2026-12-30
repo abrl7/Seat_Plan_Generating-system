@@ -1,10 +1,11 @@
 """What the API accepts and returns for seat plans."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
+from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.schemas.common import RequestModel
+from app.schemas.common import RequestModel, RowId
 from app.services.seating import FillOrder, Rule
 
 
@@ -17,6 +18,41 @@ class PlanSettings(RequestModel):
     diagonal_rule: Rule = Rule.ALLOW
     leave_gap: bool = False
     use_all_rooms: bool = False
+
+
+class PlanVersion(RequestModel):
+    """The version of the plan that the admin is looking at."""
+
+    version: UUID
+
+
+class SeatChoice(PlanVersion):
+    room_id: RowId
+    row_number: RowId
+    column_number: RowId
+    seat_number: RowId
+
+
+class MoveResult(BaseModel):
+    # Roll numbers of moved students who now have the same paper as a neighbour.
+    same_paper: list[str]
+
+
+class FoundSeat(BaseModel):
+    student_id: int
+    roll_number: str
+    full_name: str
+    subject: str
+    room_id: int
+    room_name: str
+    building_code: str
+    bench: str  # as printed on the plan, such as "B2"
+    seat_number: int
+
+
+class SeatSearch(BaseModel):
+    total: int
+    items: list[FoundSeat]  # only the first ones
 
 
 class ProblemCount(BaseModel):
@@ -33,17 +69,25 @@ class PlanPaper(BaseModel):
     student_count: int
 
 
-class PlanRoomSummary(BaseModel):
+class PlanRoomName(BaseModel):
     id: int
     name: str
     building_code: str
+
+
+class PlanRoomSummary(PlanRoomName):
     student_count: int
     problems: ProblemCount
 
 
 class PlanRead(BaseModel):
+    version: UUID
     created_at: datetime
+    published_at: datetime | None
     is_outdated: bool
+    to_seat: int  # students who have a paper but no seat
+    to_remove: int  # students who have a seat but no paper
+    moved_count: int  # students moved by hand
     settings: PlanSettings
     problems: ProblemCount
     rooms: list[PlanRoomSummary]
@@ -73,7 +117,44 @@ class PlanRoomRead(PlanRoomSummary):
     exam_id: int
     exam_name: str
     held_on: date
+    version: UUID
+    is_published: bool
     is_outdated: bool
+    rooms: list[PlanRoomName]  # every room of the plan
     papers: list[PlanPaper]
     benches: list[PlanBench]
     seats: list[PlanSeat]
+
+
+class PrintPaper(BaseModel):
+    id: int
+    subject: str
+    code: str | None
+
+
+class PrintSeat(BaseModel):
+    row_number: int
+    column_number: int
+    seat_number: int
+    bench: str
+    paper_id: int
+    roll_number: str
+    full_name: str
+
+
+class PrintRoom(PlanRoomName):
+    floor: int
+    building_name: str
+    benches: list[PlanBench]
+    seats: list[PrintSeat]
+
+
+class PlanPrint(BaseModel):
+    """A published plan with everything the printed pages need."""
+
+    exam_name: str
+    start_time: time
+    held_on: date
+    is_outdated: bool
+    papers: list[PrintPaper]
+    rooms: list[PrintRoom]

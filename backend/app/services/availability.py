@@ -23,6 +23,7 @@ from app.models import (
     Paper,
     PaperBatch,
     Room,
+    SeatPlan,
 )
 
 
@@ -36,6 +37,21 @@ def lock_day(db: Session, day_id: int) -> ExamDay:
     )
     if day is None:
         raise NotFoundError("Exam date not found.")
+    return day
+
+
+def lock_draft_day(db: Session, day_id: int) -> ExamDay:
+    """Like lock_day, but refuse if the seat plan of this date is published.
+
+    Everything that could change published seats must start with this.
+    """
+    day = lock_day(db, day_id)
+    if db.scalar(
+        select(SeatPlan.id).where(
+            SeatPlan.exam_day_id == day_id, SeatPlan.published_at.is_not(None)
+        )
+    ):
+        raise ConflictError("The seat plan of this date is published. Unpublish it first.")
     return day
 
 

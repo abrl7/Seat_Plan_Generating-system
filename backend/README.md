@@ -81,6 +81,7 @@ pgAdmin.
 | Manage buildings, rooms and bench layouts | All faculties | Own faculty only |
 | Manage internal exams | All faculties | Own faculty only |
 | Manage board exams | Yes | No |
+| Publish seat plans | Yes | Internal exams of their faculty |
 | Change their own password | Yes | Yes |
 
 ## Everyday commands
@@ -175,6 +176,8 @@ The files worth knowing:
 | `app/services/sittings.py` | Who sits a paper, resitting students, and clashes |
 | `app/services/seating.py` | The seating engine. It knows nothing about the database |
 | `app/services/plans.py` | Collects what the engine needs, and stores and reads plans |
+| `app/services/plan_changes.py` | Moving students, seating late ones, and publishing |
+| `app/services/plan_export.py` | Published plans for printing, and the Excel file |
 | `app/services/availability.py` | Stops a batch or room from being used twice on one date |
 | `app/services/exam_rooms.py` | The rooms of an exam date |
 | `app/services/layouts.py` | Reading and saving a room's benches |
@@ -221,6 +224,16 @@ The files worth knowing:
   today's is different, the plan is out of date. See `PlanInput` in `services/plans.py`.
 - The same input always gives the same plan, because the engine uses nothing random.
 - A student or room in a seat plan can't be deleted.
+- A plan is a draft or published. While it is published, its date, papers and rooms are
+  locked. Any function that could change them must start with `lock_draft_day` in
+  `services/availability.py`. Students and resits can still change, which makes the plan
+  out of date.
+- A plan gets a new random `version` with every change. A move, an update or publishing
+  is refused if the admin was looking at an older version.
+- Only published plans can be printed or exported. Pages for students show roll numbers
+  and never names.
+- Bench labels such as B2 are worked out in two places: `label_benches` in
+  `services/layouts.py` and `labelGrid` in the frontend's `layout.js`. Change both.
 - Papers store their batches and resitting students. The full list is worked out when
   asked, so it is never out of date.
 - Two papers on one date for one student is a warning, not an error. Only resitting
@@ -260,7 +273,7 @@ faculties → departments → courses → batches → sections → students
 | `benches` | Each bench's position, number of seats and whether it is broken |
 | `exams`, `exam_days`, `papers` | An exam, its dates, and the papers on each date |
 | `exam_day_rooms` | Which rooms each exam date uses |
-| `seat_plans` | The settings and fingerprint of each plan |
+| `seat_plans` | The settings and fingerprint of each plan, and when it was published |
 | `plan_rooms` | The rooms of a plan, with a copy of their benches |
 | `seat_assignments` | Which student sits in which seat |
 | `paper_batches` | Which batches sit each paper |
@@ -303,6 +316,12 @@ The rest:
 | `PUT /api/exam-days/5/rooms` | Replace the rooms of a date |
 | `GET`, `PUT` and `DELETE /api/exam-days/5/plan` | Read, make or delete the seat plan |
 | `GET /api/exam-days/5/plan/rooms/2` | One room of the plan, with every student |
+| `GET /api/exam-days/5/plan/students?search=ram` | Where students sit |
+| `PUT /api/exam-days/5/plan/students/9` | Move a student, or swap two |
+| `GET /api/exam-days/5/plan/print` | A published plan with all rooms and students |
+| `GET /api/exam-days/5/plan/excel` | The same as an Excel file |
+| `POST /api/exam-days/5/plan/update` | Seat new students and remove those who left |
+| `POST /api/exam-days/5/plan/publish` and `/unpublish` | Lock or unlock the plan |
 | `POST /api/papers`, `PATCH` and `DELETE /api/papers/5` | Add, change or delete a paper |
 | `GET /api/papers/5/students` | Everyone sitting a paper, resits first |
 | `POST /api/papers/5/resits`, `DELETE /api/papers/5/resits/7` | Add or remove a resitting student |
@@ -378,6 +397,8 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_exam_rooms.py` | Rooms for a date |
 | `test_seating.py` | The seating engine, without a database |
 | `test_plans.py` | Making, storing and reading seat plans |
+| `test_plan_export.py` | Printing and the Excel file |
+| `test_plan_changes.py` | Moving students, late students and publishing |
 | `test_sittings.py` | Resits, student lists and clashes |
 | `test_venues.py` | Building and room rules |
 | `test_layouts.py` | Saving bench layouts, including two admins at once |

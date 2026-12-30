@@ -49,7 +49,7 @@ def read_day(db: Session, day: ExamDay) -> dict:
 
 def save_rooms(db: Session, day_id: int, room_ids: list[int]) -> None:
     """Replace the rooms of a date."""
-    day = availability.lock_day(db, day_id)
+    day = availability.lock_draft_day(db, day_id)
     exam = db.get(Exam, day.exam_id)
     query = select(Room.id).join(Building, Room.building_id == Building.id)
     if not set(db.scalars(_only_allowed(query, exam))).issuperset(room_ids):

@@ -30,7 +30,7 @@ def test_every_other_endpoint_needs_a_login(new_client):
             response = new_client().request(method, url, json={})
             assert response.status_code == 401, (method, path)
             checked += 1
-    assert checked >= 71
+    assert checked >= 78
 
 
 def test_login_and_logout(super_admin, new_client):

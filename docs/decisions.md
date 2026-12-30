@@ -322,3 +322,60 @@ without a seat is never acceptable.
 **Why:** students must be able to trust a seat they were told. It may never move
 because someone edited a room or added a student.
 **Alternative:** work it out each time, as we do for student lists.
+
+## 51. A plan is a draft or published (2026-12-30)
+**Choice:** a published plan is locked, together with the date, papers and rooms it
+depends on. Unpublishing unlocks everything.
+**Why:** students rely on a seat they were told. Deleting a paper, for example, would
+silently delete its seats. The server checks this, not only the buttons.
+**Alternative:** only hide the buttons, which doesn't stop someone with an old page open.
+
+## 52. Late students don't move anyone (2026-12-30)
+**Choice:** an update removes those who left and gives new students the best empty seat.
+**Why:** everyone else keeps the seat they know. The price is that late students can sit
+out of roll number order.
+**Alternative:** make a new plan, which can move hundreds of students for one.
+
+## 53. A version for each change of a plan (2026-12-30)
+**Choice:** a plan has a random version that changes with it. A request with an old one is
+refused. This is optimistic locking, as with room layouts.
+**Why:** a swap depends on who sits where. If someone else moved a student a moment ago,
+the swap would do something the admin didn't see.
+**Alternative:** let the last change win, which can silently undo a colleague's work.
+
+## 54. Moves by hand can break the rules (2026-12-30)
+**Choice:** warn and show a red frame, but allow it. Publishing such a plan asks first.
+**Why:** the admin may have a reason the app doesn't know, such as a student who needs to
+sit in front.
+**Alternative:** refuse, which would force admins to work around the app.
+
+## 55. The browser prints, not the server (2026-12-30)
+**Choice:** printed pages are normal web pages with print styles. The browser prints them
+or saves a PDF.
+**Why:** no extra library, and the door page reuses the bench drawing from the app.
+**Alternative:** make PDFs on the server. That gives full control over the pages, but
+needs a large library and a second version of every drawing.
+
+## 56. Only published plans can be printed or exported (2026-12-30)
+**Choice:** the server refuses to print or export a draft.
+**Why:** a draft can still change, and a printed draft could send students to the wrong
+seat.
+**Alternative:** print "DRAFT" across the page, which people can overlook.
+
+## 57. Names only on pages for staff (2026-12-30)
+**Choice:** the notice board and door pages show roll numbers. Attendance sheets and the
+Excel file also show names.
+**Why:** everyone can read a notice board, and students can find themselves by roll number.
+**Alternative:** names everywhere, which shows more about students than is needed.
+
+## 58. Excel files with openpyxl (2026-12-30)
+**Choice:** make a real .xlsx file, and store every text as text.
+**Why:** Excel would turn roll number 007 into 7 in a CSV file. It could also run a name
+that starts with "=" as a formula, which is a known way to attack whoever opens the file.
+**Alternative:** CSV, which needs no library but has both problems.
+
+## 59. A door drawing is scaled with zoom, after measuring (2026-12-30)
+**Choice:** measure the drawing in the browser and use CSS `zoom` until it fits one page.
+**Why:** the first version used `transform: scale()`. It looked right on the screen, but
+in a real PDF of a 20-row hall it lost 14 rows. Check print changes in a PDF.
+**Alternative:** let a big room continue on a second page, which is hard to read on a door.

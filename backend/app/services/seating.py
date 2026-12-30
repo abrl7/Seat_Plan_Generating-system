@@ -356,6 +356,68 @@ def _fill_rooms(
     return placements
 
 
+def add_students(
+    rooms: Sequence[Room],
+    students: Sequence[tuple[int, int]],
+    placements: Sequence[Placement],
+    settings: Settings,
+) -> list[Placement]:
+    """Seat (student, paper) pairs in the empty seats. Nobody else moves.
+
+    The result is shorter than the list of students if there are too few seats.
+    """
+    taken = {(p.room_id, p.seat): p.paper_id for p in placements}
+    used_rooms = {p.room_id for p in placements}
+    order = []  # every seat, in the order in which rooms are filled
+    neighbours = defaultdict(list)
+    for room in rooms:
+        seats = sort_seats(usable_seats(room, False), settings.fill_order)
+        order += [(room.id, seat) for seat in seats]
+        for first, second, direction in find_neighbours(seats):
+            a, b = (room.id, seats[first]), (room.id, seats[second])
+            neighbours[a].append((b, direction))
+            neighbours[b].append((a, direction))
+
+    # What it costs to put a paper on a seat, kept up to date as seats are taken.
+    cost = defaultdict(int)
+    beside_someone = set()
+
+    def take(place: tuple[int, Seat], paper_id: int) -> None:
+        for other, direction in neighbours[place]:
+            cost[other, paper_id] += WEIGHTS[settings.rule(direction)]
+            if direction == Direction.SIDE:
+                beside_someone.add(other)
+
+    for place, paper_id in taken.items():
+        take(place, paper_id)
+
+    added = []
+    for student_id, paper_id in students:
+        free = [
+            place
+            for place in order
+            if place not in taken
+            and not (settings.leave_gap and place in beside_someone)
+        ]
+        if not free:
+            break
+        # Breaking "never" is worst. Opening an unused room comes next, because it
+        # needs another invigilator. min() takes the first of several equal ones.
+        best = min(
+            free,
+            key=lambda place: (
+                cost[place, paper_id] // WEIGHTS[Rule.NEVER],
+                place[0] not in used_rooms,
+                cost[place, paper_id],
+            ),
+        )
+        taken[best] = paper_id
+        used_rooms.add(best[0])
+        take(best, paper_id)
+        added.append(Placement(*best, paper_id, student_id))
+    return added
+
+
 def find_problems(
     placements: Sequence[Placement], settings: Settings
 ) -> list[tuple[Placement, Placement, Direction, Rule]]:

@@ -7,6 +7,7 @@ plan must still show the room as it was when the seats were given out.
 """
 
 from datetime import datetime
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
     CheckConstraint,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -46,6 +48,13 @@ class SeatPlan(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+    # Empty for a draft. A published plan is locked. See services/plan_changes.py.
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Gets a new random value with every change. Admins send back the one they saw,
+    # so nobody changes a plan that is different from what is on their screen.
+    version: Mapped[UUID] = mapped_column(
+        default=uuid4, server_default=func.gen_random_uuid()
     )
     # A short text calculated from the students, papers and benches. If it differs
     # from today's, something has changed since the plan was made.
@@ -102,3 +111,5 @@ class SeatAssignment(Base):
     paper_id: Mapped[int] = mapped_column(
         ForeignKey("papers.id", ondelete="CASCADE"), index=True
     )
+    # Moved by hand, which a new plan would undo.
+    is_moved: Mapped[bool] = mapped_column(default=False, server_default=false())
