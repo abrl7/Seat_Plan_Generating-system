@@ -1,3 +1,5 @@
+import StudentImport from './components/StudentImport.jsx'
+
 // The levels that the Explorer page can show, from top to bottom. One page
 // shows all of them, and these lists say how they differ.
 
@@ -82,6 +84,7 @@ export const STRUCTURE_LEVELS = [
     fields: [{ ...codeField, name: 'name', label: 'Section', placeholder: 'B' }],
     describe: (item) => `Section ${item.name}`,
     hint: 'Open a section to see its students.',
+    Extra: StudentImport, // shown below the list
   },
 ]
 

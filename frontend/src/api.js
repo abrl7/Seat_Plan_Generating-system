@@ -53,6 +53,13 @@ export const updateItem = (path, id, changes) =>
 export const deleteItem = (path, id) =>
   request(`${path}/${id}`, { method: 'DELETE' })
 
+// With save false, the server only checks the file.
+export const importStudents = (batchId, csvText, save) =>
+  request(`batches/${batchId}/import-students`, {
+    method: 'POST',
+    body: { csv_text: csvText, save },
+  })
+
 export const getLayout = (roomId) => request(`rooms/${roomId}/layout`)
 
 export const saveLayout = (roomId, layout) =>

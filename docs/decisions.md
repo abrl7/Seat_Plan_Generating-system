@@ -202,3 +202,30 @@ stays fast with millions of rows, but can't show "51-100 of 2057" or jump to a p
 **Why:** they never mix with real students. Their emails use `example.com`, which is
 reserved for examples, so no real person can receive one.
 **Alternative:** fill the existing faculties, which is hard to undo safely.
+
+## 33. Imports save every row or none (2026-12-29)
+**Choice:** one problem in the file stops the whole import.
+**Why:** nobody has to work out which half was saved. Importing a file twice gives
+the same result as once, so trying again is always safe.
+**Alternative:** save the good rows and list the bad ones, which leaves the admin
+with a second file to make.
+
+## 34. An empty cell changes nothing (2026-12-29)
+**Choice:** a blank email or section keeps what an existing student already has.
+**Why:** a list without emails must not erase the ones collected earlier.
+**Alternative:** treat the file as the full truth. Emails can still be removed by
+editing the student.
+
+## 35. The browser reads the file and sends its text (2026-12-29)
+**Choice:** the CSV travels as JSON, like every other request.
+**Why:** other websites can make a browser send forms, but not JSON to our API. A
+normal file upload is a form, so it would weaken that protection. It would also
+need another library.
+**Alternative:** a file upload, which suits large files better. Student lists are
+small.
+
+## 36. CSV, not Excel files (2026-12-29)
+**Choice:** admins save their list as CSV UTF-8.
+**Why:** Python reads CSV without extra libraries, and there are no formulas,
+hidden sheets or merged cells to handle.
+**Alternative:** read `.xlsx` directly. Worth adding if saving as CSV annoys people.

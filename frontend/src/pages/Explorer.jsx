@@ -87,12 +87,15 @@ function ExplorerLevel({ basePath, levels, Detail, ids }) {
         })}
       </nav>
       {level ? (
-        <ItemList
-          level={level}
-          parentId={trail.at(-1)?.id}
-          canEdit={canEdit}
-          linkTo={depth < maxDepth ? (item) => linkTo(...ids, item.id) : undefined}
-        />
+        <>
+          <ItemList
+            level={level}
+            parentId={trail.at(-1)?.id}
+            canEdit={canEdit}
+            linkTo={depth < maxDepth ? (item) => linkTo(...ids, item.id) : undefined}
+          />
+          {level.Extra && <level.Extra parent={trail.at(-1)} />}
+        </>
       ) : (
         <Detail item={trail.at(-1)} />
       )}

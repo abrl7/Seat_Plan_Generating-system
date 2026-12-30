@@ -362,3 +362,22 @@ button[aria-pressed='true'] {
   color: var(--accent);
   cursor: pointer;
 }
+
+.file input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.notice ul {
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.notice h3 {
+  margin-top: 1rem;
+}
+
+.problems {
+  color: var(--danger);
+}

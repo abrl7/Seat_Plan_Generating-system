@@ -167,6 +167,7 @@ The files worth knowing:
 | `app/services/users.py` | Admin account rules |
 | `app/services/academic.py` | Batch and section rules |
 | `app/services/students.py` | Searching students, one page at a time |
+| `app/services/student_import.py` | Checking and importing a CSV file |
 | `app/services/test_data.py` | The made-up students and their Test Faculty |
 | `app/services/layouts.py` | Reading and saving a room's benches |
 | `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
@@ -183,6 +184,10 @@ The files worth knowing:
   batch, which takes its sections with it, and a room, which takes its benches.
 - Roll numbers and emails are unique across the university. Roll numbers are text
   in capitals, with letters, numbers and `. / _ -`.
+- An import adds and updates, but never deletes. One bad row stops all of it. An
+  empty cell changes nothing. The preview and the save run the same code.
+- An import takes up to 2,000 students (`MAX_ROWS` in `student_import.py`). To accept
+  another heading, add it to `HEADINGS` in the same file.
 - A student who leaves becomes inactive. Delete only those added by mistake.
 - A batch or section with students can't be deleted.
 - The test data lives in a faculty with the code `TEST`. Removing it stops, and
@@ -251,6 +256,7 @@ The rest:
 | Request | Does |
 |---|---|
 | `GET /api/students?search=ram&section_id=5&page=2` | Search students, 50 per page. All three parts are optional |
+| `POST /api/batches/5/import-students` | Check a CSV file, or import it when `save` is true |
 | `GET /api/rooms/5/layout` | The room's benches and layout version |
 | `PUT /api/rooms/5/layout` | Replace all benches. Send the version you started from |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Log in and out |
@@ -320,6 +326,7 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_health.py` | The health check |
 | `test_academic.py` | Structure rules |
 | `test_students.py` | Student rules, search, pages and the test data |
+| `test_student_import.py` | CSV import, with many kinds of broken files |
 | `test_venues.py` | Building and room rules |
 | `test_layouts.py` | Saving bench layouts, including two admins at once |
 | `test_auth.py` | Login, and that no endpoint is open by mistake |

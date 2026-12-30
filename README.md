@@ -3,10 +3,10 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 4, step 1 of 2.** Admins can log in, manage the university
-> structure, buildings and students, and set up each classroom bench by bench. CSV
-> import is next, and everything else below is planned. The app isn't ready for a
-> public server until Phase 9.
+> **Status: Phase 4.** Admins can log in, manage the university structure and
+> buildings, set up each classroom bench by bench, and import students from a CSV
+> file. Everything else below is planned. The app isn't ready for a public server
+> until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -103,6 +103,29 @@ Open **Structure** and go down to a section to add and edit its students. The
   students without one can't be notified.
 - When a student leaves, edit them and set the status to **Left**. Delete only
   students added by mistake.
+
+### Import a whole batch
+
+1. In Excel, make a list with these headings in the first row, then choose
+   **Save As → CSV UTF-8**:
+
+   ```text
+   roll_number,full_name,email,section
+   ```
+
+2. Open the batch in **Structure**, then **Import students from a CSV file**.
+3. Check the preview, then press **Save**. Until then, nothing is changed.
+
+| In the file | What happens |
+|---|---|
+| A new roll number | The student is added |
+| A roll number already in this batch | Their name, email and section are updated |
+| An empty email or section | An existing student keeps what they have |
+| A student is missing from the file | Nothing. An import never deletes |
+| Any row has a problem | Nothing is saved until you fix it |
+
+Before typing roll numbers in Excel, format the column as **Text**. Otherwise Excel
+turns `007` into `7`, which the app can't notice.
 
 **Never put real student lists in this folder.** Git ignores `.csv` and Excel files
 here as a safety net, but keep the real ones somewhere else.
@@ -242,7 +265,7 @@ least one section, so a new batch starts with Section A.
 1. Faculties, departments, courses, batches and sections (done)
 2. Login and admin roles (done)
 3. Buildings, rooms and the classroom editor (done)
-4. Students (done), and CSV import (next)
+4. Students and CSV import (done)
 5. Exams, exam days and papers
 6. Seating engine
 7. Review, publish, print and Excel export

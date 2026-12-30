@@ -2,9 +2,9 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
-from app.schemas.common import Email, Name, ReadModel, RequestModel, RowId
+from app.schemas.common import Code, Email, Name, ReadModel, RequestModel, RowId
 
 # Saved in capitals, so "bce-01" and "BCE-01" count as the same student.
 RollNumber = Annotated[
@@ -17,11 +17,14 @@ RollNumber = Annotated[
         pattern=r"^[A-Za-z0-9./_-]+$",
     ),
 ]
+
+
+def _blank_to_none(value: object) -> object:
+    return None if isinstance(value, str) and not value.strip() else value
+
+
 # An empty text box means "no email".
-OptionalEmail = Annotated[
-    Email | None,
-    BeforeValidator(lambda value: None if value == "" else value),
-]
+OptionalEmail = Annotated[Email | None, BeforeValidator(_blank_to_none)]
 
 
 class StudentCreate(RequestModel):
@@ -69,3 +72,53 @@ class StudentPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class StudentRow(RequestModel):
+    """One row of an imported file."""
+
+    roll_number: RollNumber
+    full_name: Name
+    email: OptionalEmail = None
+    section: Annotated[Code | None, BeforeValidator(_blank_to_none)] = None
+
+
+class StudentImport(RequestModel):
+    # The browser reads the file and sends its text. A normal file upload would be
+    # a form, which other websites can also send. See test_auth.py.
+    csv_text: Annotated[str, Field(max_length=1_000_000)]
+    # False only checks the file and returns a preview.
+    save: bool
+
+
+class RowError(BaseModel):
+    row: int
+    message: str
+
+
+class ImportedStudent(BaseModel):
+    roll_number: str
+    full_name: str
+    email: str | None
+    section_name: str
+
+
+class FieldChange(BaseModel):
+    field: str
+    old: str | None
+    new: str
+
+
+class ChangedStudent(BaseModel):
+    roll_number: str
+    full_name: str
+    changes: list[FieldChange]
+
+
+class ImportReport(BaseModel):
+    saved: bool
+    errors: list[RowError]
+    new: list[ImportedStudent]
+    changed: list[ChangedStudent]
+    unchanged: int
+    ignored_columns: list[str]
