@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { getPlanRoom, movePlanStudent } from '../api.js'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import SeatGrid from '../components/SeatGrid.jsx'
 import { formatDate } from '../dates.js'
 import { studentText } from '../routine.js'
-import { seatGrid, styleOfPapers } from '../seatPlan.js'
+import { neighbourRooms, seatGrid, styleOfPapers } from '../seatPlan.js'
 
 const roomName = (room) => `${room.building_code} ${room.name}`
 
@@ -53,9 +54,7 @@ export default function PlanRoom() {
 
   if (error) {
     return (
-      <p className="error" role="alert">
-        {error} <Link to={`/exams/days/${dayId}`}>Back to the date</Link>
-      </p>
+      <PageError message={error} to={`/exams/days/${dayId}`} label="Back to the date" />
     )
   }
   // While another room loads, the old one must not be shown under its address.
@@ -111,19 +110,35 @@ export default function PlanRoom() {
     }
   }
 
+  const { previous, next } = neighbourRooms(room.rooms, room.id)
   const styles = styleOfPapers(room.papers)
   const grid = seatGrid(room.benches, room.seats)
   const hasProblems = room.problems.never + room.problems.avoid > 0
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/exams">All exams</Link>
-        <Link to={`/exams/${room.exam_id}`}>{room.exam_name}</Link>
-        <Link to={`/exams/days/${dayId}`}>{formatDate(room.held_on)}</Link>
-        <span aria-current="page">{roomName(room)}</span>
-      </nav>
-      <h2>{roomName(room)}</h2>
+      <PageHeader
+        title={roomName(room)}
+        trail={[
+          { to: '/exams', label: 'All exams' },
+          { to: `/exams/${room.exam_id}`, label: room.exam_name },
+          { to: `/exams/days/${dayId}`, label: formatDate(room.held_on) },
+        ]}
+      />
+      {(previous || next) && (
+        <nav aria-label="Rooms of this plan" className="room-nav">
+          {previous && (
+            <Link className="button" to={`/exams/days/${dayId}/rooms/${previous.id}`}>
+              Previous: {roomName(previous)}
+            </Link>
+          )}
+          {next && (
+            <Link className="button" to={`/exams/days/${dayId}/rooms/${next.id}`}>
+              Next: {roomName(next)}
+            </Link>
+          )}
+        </nav>
+      )}
       {room.is_outdated && (
         <div className="notice warning" role="alert">
           <p>
@@ -204,7 +219,7 @@ export default function PlanRoom() {
         )}
       </div>
 
-      <h3>Students ({room.student_count})</h3>
+      <h2>Students ({room.student_count})</h2>
       <StudentTable grid={grid} seats={room.seats} styles={styles} />
     </>
   )

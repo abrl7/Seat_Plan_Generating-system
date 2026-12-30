@@ -1,38 +1,74 @@
 :root {
-  font-family: system-ui, sans-serif;
+  /* Made for easy reading, so 0 and O or 1 and l in roll numbers look different. */
+  font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   line-height: 1.5;
-  color: #1c2430;
-  background: #f5f6f8;
-  --border: #d0d5dd;
-  --accent: #1f5fbf;
-  --danger: #b3261e;
-  --muted: #566070;
+  color: #16261f;
+  background: var(--page);
+  --page: #f1f5f2;
+  --board: #17392f; /* a blackboard */
+  --chalk: #d5e4db;
+  --border: #c3d0c8;
+  --accent: #1f6a4a;
+  --soft: #dfece4;
+  --next: #c98a12;
+  --danger: #b3261e; /* only for problems and for deleting */
+  --muted: #4d6158;
+  --text-width: 46rem;
+  accent-color: var(--accent); /* checkboxes */
 }
 
 * {
   box-sizing: border-box;
 }
 
+body {
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  min-height: 100vh;
+  /* The menu's color continues below it on long pages. */
+  background: linear-gradient(to right, var(--board) 13rem, transparent 13rem);
+}
+
 main {
-  max-width: 44rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  max-width: 72rem;
+  min-width: 0;
+  padding: 1.75rem 2rem 4rem;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: 1.5rem;
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
 }
 
 h2 {
+  margin: 2.5rem 0 0.75rem;
   font-size: 1.25rem;
 }
 
-h3 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1rem;
+/* Lists and text get hard to read when they are very wide. Drawings of rooms don't. */
+.items,
+.item-form,
+.notice,
+.search,
+.pages,
+.checkboxes,
+form > .save-bar,
+main p {
+  max-width: var(--text-width);
 }
 
 button,
+.button,
 input,
 select {
   min-height: 2.5rem;
@@ -48,6 +84,21 @@ button {
   cursor: pointer;
 }
 
+/* A link that looks like a button. */
+.button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  color: var(--muted);
+}
+
 button:disabled {
   cursor: default;
 }
@@ -60,10 +111,15 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-.primary {
+.primary,
+.primary:disabled {
   color: #fff;
   background: var(--accent);
   border-color: var(--accent);
+}
+
+.primary:disabled {
+  opacity: 0.55;
 }
 
 .danger {
@@ -76,31 +132,164 @@ a {
   color: var(--accent);
 }
 
-.topbar {
+/* The menu: on the left on a computer, at the top on a phone. */
+.menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100vh;
+  padding: 1.75rem 0.75rem;
+  overflow-y: auto;
+  color: var(--chalk);
+  background: var(--board);
+}
+
+.menu strong {
+  padding: 0 0.75rem;
+  color: #fff;
+  font-size: 1.125rem;
+}
+
+.menu nav {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.menu a {
+  padding: 0.5rem 0.75rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.375rem;
+}
+
+.menu a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.menu a[aria-current='page'] {
+  color: var(--board);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--page);
+}
+
+.menu .who {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: auto;
+  padding: 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.menu .who button {
+  color: inherit;
+  background: none;
+  border-color: currentcolor;
+}
+
+.menu :focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 52rem) {
+  .app {
+    display: block;
+    background: none;
+  }
+
+  .menu {
+    position: static;
+    flex-flow: row wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+
+  .menu strong {
+    padding: 0;
+  }
+
+  .menu nav {
+    display: flex;
+    flex-wrap: wrap;
+    order: 1;
+    width: 100%;
+    margin: 0 -0.625rem;
+  }
+
+  .menu a {
+    padding: 0.375rem 0.625rem;
+  }
+
+  .menu .who {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  main {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* For screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The way back, above the title of a page. */
+.page-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
 }
 
-.topbar a[aria-current='page'] {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.topbar .who {
-  display: flex;
-  gap: 0.75rem;
+.back {
+  display: inline-flex;
+  gap: 0.5rem;
   align-items: center;
-  margin-left: auto;
+  max-width: 100%;
+  color: var(--accent);
+  font-weight: 600;
+  border-color: var(--accent);
 }
 
-.topbar .who span {
-  color: var(--muted);
+.back:hover {
+  background: var(--soft);
+}
+
+.back-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb {
+  font-size: 0.9375rem;
+}
+
+/* On a phone the path would need several lines, so only the button stays. */
+@media (max-width: 52rem) {
+  .breadcrumb {
+    display: none;
+  }
 }
 
 .breadcrumb a,
@@ -151,6 +340,137 @@ a {
   flex: 1;
 }
 
+/* A row that opens a page: all of it can be clicked, and an arrow shows that. The link
+   itself is stretched over the row, so it stays one normal link for the keyboard. */
+.opens {
+  position: relative;
+}
+
+.opens:hover {
+  background: var(--soft);
+}
+
+.opens > .open > a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.opens > .open > a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.opens > .open > a:hover {
+  text-decoration: underline;
+}
+
+.opens > .open > a:focus-visible {
+  outline: none;
+}
+
+.opens > .open > a:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.opens::after {
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+  content: '›';
+  content: '›' / ''; /* screen readers don't need the arrow */
+}
+
+/* These lie above the stretched link. */
+.opens > .actions,
+.opens > .children,
+.opens > .error {
+  position: relative;
+  z-index: 1;
+}
+
+.opens > .children,
+.opens > .error {
+  order: 1;
+}
+
+.quiet button {
+  color: var(--muted);
+  background: none;
+  border-color: transparent;
+}
+
+.quiet button:hover {
+  color: var(--accent);
+  background: #fff;
+}
+
+.status {
+  font-size: 0.9375rem;
+}
+
+.status::before {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  background: var(--next);
+  content: '';
+}
+
+.status.done::before {
+  background: var(--accent);
+}
+
+/* The dates of an exam, each with its papers inside. */
+.days {
+  display: grid;
+  gap: 1rem;
+  background: none;
+  border: 0;
+}
+
+.days > li,
+.days > li + li {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.days > li:hover:not(:has(.children:hover)) {
+  background: var(--soft);
+}
+
+.days > li > .open > a {
+  font-size: 1.125rem;
+}
+
+.days .children .items {
+  background: #fff;
+}
+
+@media (max-width: 36rem) {
+  /* The name gets the first line. The rest goes below it. */
+  .opens > .open {
+    flex-basis: calc(100% - 2.5rem);
+  }
+
+  .opens > .status,
+  .opens > .actions {
+    order: 1;
+  }
+
+  .opens > .actions {
+    margin-left: -0.75rem;
+  }
+
+  .opens > .status + .actions {
+    margin-left: auto;
+  }
+}
+
 .inactive {
   color: var(--muted);
 }
@@ -171,7 +491,7 @@ a {
 
 .item-form label {
   display: grid;
-  flex: 1 1 10rem;
+  flex: 1 1 13rem;
   gap: 0.25rem;
   font-size: 0.875rem;
 }
@@ -229,7 +549,7 @@ a {
   gap: 0.375rem;
   align-items: center;
   padding: 0.5rem 0;
-  background: #f5f6f8;
+  background: var(--page);
 }
 
 .tools {
@@ -290,7 +610,7 @@ button[aria-pressed='true'] {
 }
 
 .bench-grid .selected {
-  background: #dbe7f8;
+  background: var(--soft);
 }
 
 .bench-grid th button {
@@ -308,7 +628,7 @@ button[aria-pressed='true'] {
   padding: 0;
   font-weight: 600;
   line-height: 1.1;
-  background: #e8f0fb;
+  background: var(--soft);
   border-color: var(--accent);
 }
 
@@ -332,6 +652,10 @@ button[aria-pressed='true'] {
 .details {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.details.error {
+  color: var(--danger);
 }
 
 .search {
@@ -374,7 +698,12 @@ button[aria-pressed='true'] {
   overflow-wrap: anywhere;
 }
 
-.notice h3 {
+.notice h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.notice * + h2 {
   margin-top: 1rem;
 }
 
@@ -430,6 +759,7 @@ button[aria-pressed='true'] {
 
 /* The seat plan of a room. */
 .legend {
+  margin: 1rem 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
@@ -551,7 +881,7 @@ button.plan-seat.chosen {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  background: #f5f6f8;
+  background: var(--page);
 }
 
 .move-bar:not(:empty) {
@@ -564,8 +894,10 @@ button.plan-seat.chosen {
   overflow-wrap: anywhere;
 }
 
-/* Printed pages. On the screen, each looks like a sheet of paper. */
+/* Printed pages. On the screen, each looks like a sheet of paper. They use a font that
+   is always there, because the door pages are measured before they are printed. */
 .sheet {
+  font-family: system-ui, sans-serif;
   margin: 1rem 0;
   padding: 1rem;
   background: #fff;
@@ -586,8 +918,13 @@ button.plan-seat.chosen {
   margin: 0;
 }
 
+.sheet p {
+  max-width: none;
+}
+
 .sheet h3 {
   margin: 1rem 0 0.25rem;
+  font-size: 1rem;
 }
 
 .sheet h4 {
@@ -668,17 +1005,21 @@ button.plan-seat.chosen {
 }
 
 @media print {
-  :root {
+  :root,
+  .app {
     background: none;
+  }
+
+  .app {
+    display: block;
   }
 
   main {
     max-width: none;
-    margin: 0;
     padding: 0;
   }
 
-  .topbar,
+  .menu,
   .no-print {
     display: none;
   }
@@ -713,6 +1054,304 @@ button.plan-seat.chosen {
 }
 
 .demo-note {
+  margin: 0 0 1.5rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* What is done for a date, and what comes next. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.375rem;
+  margin: 1.25rem 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 0.5rem;
+  border-top: 0.3125rem solid var(--border);
+}
+
+.steps .done {
+  border-color: var(--accent);
+}
+
+.steps .next {
+  font-weight: 600;
+  border-color: var(--next);
+}
+
+.steps .details {
+  display: block;
+  font-weight: 400;
+}
+
+.tick {
+  margin-left: 0.375rem;
+  color: var(--accent);
+}
+
+@media (max-width: 36rem) {
+  /* One below the other, because five columns are too narrow for the words. */
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .steps li {
+    display: flex;
+    padding: 0.375rem 0.75rem;
+    border-top: 0;
+    border-left: 0.3125rem solid var(--border);
+  }
+
+  .steps .details {
+    margin-left: auto;
+  }
+}
+
+/* A button that reads like a link. */
+.link {
+  min-height: 0;
+  padding: 0;
+  color: var(--accent);
+  font-weight: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+
+/* Parts of a page that a button leads to. */
+#rooms,
+#plan {
+  scroll-margin-top: 1rem;
+}
+
+/* The one thing to do now. */
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--text-width);
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 2px solid var(--next);
+  border-radius: 0.5rem;
+}
+
+.next-step.ready {
+  border-color: var(--accent);
+}
+
+.next-step > div:first-child {
+  flex: 1 1 16rem;
+}
+
+.next-step h2 {
+  margin: 0;
+}
+
+.next-step p {
+  margin: 0.25rem 0 0;
+}
+
+.next-step .notice {
+  padding: 0;
+  border: 0;
+}
+
+.room-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* The small maps of all rooms. */
+.room-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1.5rem 1.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-maps a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.room-maps a:hover {
+  text-decoration: underline;
+}
+
+.room-map {
+  display: block;
+  width: 100%;
+}
+
+.room-maps .room-map {
+  height: 9rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.room-maps a:hover .room-map {
+  border-color: var(--accent);
+}
+
+.room-map rect {
+  fill: #dfe6e2;
+}
+
+.room-map .front {
+  fill: var(--board);
+}
+
+.room-map .broken {
+  fill: none;
+  stroke: var(--danger);
+}
+
+.paper-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.375rem;
+}
+
+/* Stronger than the colors behind text, because the squares are small. */
+.room-map .paper-0,
+.paper-dot.paper-0 {
+  fill: #7eaaf0;
+  background: #7eaaf0;
+}
+
+.room-map .paper-1,
+.paper-dot.paper-1 {
+  fill: #f0a850;
+  background: #f0a850;
+}
+
+.room-map .paper-2,
+.paper-dot.paper-2 {
+  fill: #6dbb87;
+  background: #6dbb87;
+}
+
+.room-map .paper-3,
+.paper-dot.paper-3 {
+  fill: #d987c3;
+  background: #d987c3;
+}
+
+.room-map .paper-4,
+.paper-dot.paper-4 {
+  fill: #dcc22e;
+  background: #dcc22e;
+}
+
+.room-map .paper-5,
+.paper-dot.paper-5 {
+  fill: #55bcc0;
+  background: #55bcc0;
+}
+
+.room-map .paper-6,
+.paper-dot.paper-6 {
+  fill: #9f89e2;
+  background: #9f89e2;
+}
+
+.room-map .paper-7,
+.paper-dot.paper-7 {
+  fill: #a99a7e;
+  background: #a99a7e;
+}
+
+.room-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 3rem;
+}
+
+/* The numbers on the email page. */
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+
+.counts strong {
+  display: block;
+  color: #16261f;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+/* The login page: a room on the left, the form on the right. */
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: none;
+  min-height: 100vh;
+  padding: 0;
+}
+
+.login-room {
+  display: grid;
+  place-items: center;
+  padding: 3rem;
+  background: var(--board);
+}
+
+.login-room .room-map {
+  max-width: 26rem;
+}
+
+.login-room .front {
+  fill: var(--chalk);
+}
+
+.login .narrow {
+  align-self: center;
+  max-width: 32rem;
+  padding: 2rem 3rem;
+}
+
+@media (max-width: 52rem) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-room {
+    padding: 1.5rem;
+  }
+
+  .login-room .room-map {
+    height: 8rem;
+  }
+
+  .login .narrow {
+    align-self: start;
+    padding: 1.5rem 1rem;
+  }
 }

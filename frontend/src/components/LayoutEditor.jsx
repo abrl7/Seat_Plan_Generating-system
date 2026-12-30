@@ -103,8 +103,6 @@ export default function LayoutEditor({ room, initialLayout }) {
 
   return (
     <section>
-      <h2>Bench layout</h2>
-
       {hasConflict && (
         <div className="notice warning" role="alert">
           <p>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   deletePlan,
+  getEmailStatus,
   getExamDay,
   getPlan,
   makePlan,
@@ -12,7 +13,10 @@ import {
 } from '../api.js'
 import CheckboxList from '../components/CheckboxList.jsx'
 import ClashWarning from '../components/ClashWarning.jsx'
+import NextStep from '../components/NextStep.jsx'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import PlanSection from '../components/PlanSection.jsx'
+import PlanSteps from '../components/PlanSteps.jsx'
 import { formatDate } from '../dates.js'
 import { seatText } from '../layout.js'
 import { countDay, studentText } from '../routine.js'
@@ -20,12 +24,14 @@ import { countDay, studentText } from '../routine.js'
 // One date of an exam: how many students it has, its rooms and its seat plan.
 export default function ExamDay() {
   const { dayId } = useParams()
-  const [data, setData] = useState(null) // { day, plan }
+  const [data, setData] = useState(null) // { day, plan, emails }
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
     const [day, plan] = await Promise.all([getExamDay(dayId), getPlan(dayId)])
-    return { day, plan }
+    // Only a published plan has emails. The page is still useful without their status.
+    const emails = plan?.published_at ? await getEmailStatus(dayId).catch(() => null) : null
+    return { day, plan, emails }
   }, [dayId])
 
   useEffect(() => {
@@ -45,38 +51,55 @@ export default function ExamDay() {
     setData(await load())
   }
 
-  if (error) {
-    return (
-      <p className="error" role="alert">
-        {error} <Link to="/exams">All exams</Link>
-      </p>
-    )
-  }
+  if (error) return <PageError message={error} to="/exams" label="All exams" />
   if (!data) return <p>Loading…</p>
 
-  const { day, plan } = data
+  const { day, plan, emails } = data
+  const roomsForm = (
+    <RoomsForm
+      day={day}
+      isLocked={Boolean(plan?.published_at)}
+      onSave={(roomIds) => save(() => saveDayRooms(day.id, roomIds))}
+    />
+  )
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/exams">All exams</Link>
-        <Link to={`/exams/${day.exam_id}`}>{day.exam_name}</Link>
-        <span aria-current="page">{formatDate(day.held_on)}</span>
-      </nav>
-      <h2>Rooms</h2>
-      <ClashWarning clashes={day.clashes} />
-      <RoomsForm
-        day={day}
-        isLocked={Boolean(plan?.published_at)}
-        onSave={(roomIds) => save(() => saveDayRooms(day.id, roomIds))}
+      <PageHeader
+        title={formatDate(day.held_on)}
+        trail={[
+          { to: '/exams', label: 'All exams' },
+          { to: `/exams/${day.exam_id}`, label: day.exam_name },
+        ]}
       />
+      <PlanSteps day={day} plan={plan} emails={emails} />
+      <ClashWarning clashes={day.clashes} />
+      <NextStep
+        day={day}
+        plan={plan}
+        emails={emails}
+        onPublish={() => save(() => publishPlan(day.id, plan.version))}
+      />
+      {!plan && (
+        <section>
+          <h2 id="rooms" tabIndex={-1}>
+            Rooms
+          </h2>
+          {roomsForm}
+        </section>
+      )}
       <PlanSection
         day={day}
         plan={plan}
+        emails={emails}
+        roomsForm={roomsForm}
         actions={{
-          make: (settings) => save(() => makePlan(day.id, settings)),
+          // The new plan appears at the top, far above the button.
+          make: async (settings) => {
+            await save(() => makePlan(day.id, settings))
+            window.scrollTo(0, 0)
+          },
           update: () => save(() => updatePlan(day.id, plan.version)),
-          publish: () => save(() => publishPlan(day.id, plan.version)),
           unpublish: () => save(() => unpublishPlan(day.id)),
           remove: () => save(() => deletePlan(day.id)),
         }}

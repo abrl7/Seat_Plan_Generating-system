@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import ItemForm from './ItemForm.jsx'
 
-// Children, if any, are shown below the item.
+// With linkTo, a click anywhere on the row opens the item. Status is optional, as
+// { text, isDone }. Children, if any, are shown below the item.
 export default function ItemRow({
   level,
   item,
   canEdit,
   linkTo,
+  status,
   onUpdate,
   onDelete,
   children,
@@ -69,13 +71,16 @@ export default function ItemRow({
   }
 
   return (
-    <li>
+    <li className={linkTo ? 'opens' : undefined}>
       <div className="open">
         {linkTo ? <Link to={linkTo(item)}>{description}</Link> : description}
         {level.details && <div className="details">{level.details(item)}</div>}
       </div>
+      {status && (
+        <span className={status.isDone ? 'status done' : 'status'}>{status.text}</span>
+      )}
       {canEdit && (
-        <div className="actions">
+        <div className={linkTo ? 'actions quiet' : 'actions'}>
           <button aria-label={`Edit ${description}`} onClick={() => changeMode('edit')}>
             Edit
           </button>

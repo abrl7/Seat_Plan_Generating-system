@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { createItem, deleteItem, listItems, updateItem } from '../api.js'
 import ItemForm from './ItemForm.jsx'
 import ItemRow from './ItemRow.jsx'
+import PageHeader from './PageHeader.jsx'
 import SearchForm from './SearchForm.jsx'
 
 const FIELDS = [
@@ -144,7 +145,8 @@ export default function StudentList({ section, siblingSections }) {
 
   return (
     <section>
-      <h2>Students</h2>
+      {/* A section's name is already at the top of its page. */}
+      {!section && <PageHeader title="Students" />}
       {/* The key resets the box when the search in the address changes. */}
       <SearchForm
         key={search}
@@ -178,7 +180,7 @@ export default function StudentList({ section, siblingSections }) {
       )}
       {!result && !error && <p>Loading…</p>}
       {result?.total === 0 && (
-        <p className="hint">{search ? 'No student matches.' : 'No students yet.'}</p>
+        <p className="hint">{search ? 'No student matches.' : emptyText(section)}</p>
       )}
       {result?.total > 0 && (
         <>
@@ -201,6 +203,11 @@ export default function StudentList({ section, siblingSections }) {
     </section>
   )
 }
+
+const emptyText = (section) =>
+  section
+    ? 'No students yet. Add one above, or go back to import a whole batch.'
+    : 'No students yet. Open a section under Structure to add them.'
 
 // Opens the student's section, already searched for this student.
 function linkToSection(student) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { getDemoInfo, getMe, logOut, setLoggedOutHandler } from './api.js'
 import { STRUCTURE_LEVELS, VENUE_LEVELS } from './levels.js'
 import Loading from './components/Loading.jsx'
@@ -24,6 +24,14 @@ export default function App() {
   const [isDemo, setIsDemo] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  // A new page starts at the top. After the browser's own back button (POP), the
+  // browser decides, because it remembers where you were.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigationType])
 
   useEffect(() => {
     setLoggedOutHandler(() => setUser(null))
@@ -65,77 +73,80 @@ export default function App() {
   // Hiding pages here only keeps things tidy. The backend does the real checks.
   return (
     <UserContext value={user}>
-      <main>
-        <header className="topbar">
+      <div className="app">
+        <header className="menu">
+          <strong>Exam seat plans</strong>
           {!user.must_change_password && (
-            <>
-              <NavLink to="/structure">Structure</NavLink>
+            <nav aria-label="Main">
+              <NavLink to="/exams">Exams</NavLink>
               <NavLink to="/students">Students</NavLink>
               <NavLink to="/buildings">Buildings</NavLink>
-              <NavLink to="/exams">Exams</NavLink>
+              <NavLink to="/structure">Structure</NavLink>
               {isSuperAdmin && <NavLink to="/admins">Admins</NavLink>}
               {!isDemo && <NavLink to="/password">Password</NavLink>}
-            </>
+            </nav>
           )}
           <div className="who">
             <span>{user.full_name}</span>
             <button onClick={handleLogOut}>Log out</button>
           </div>
         </header>
-        {isDemo && (
-          <p className="demo-note no-print">
-            Demo with made-up data. Everyone can see your changes, so don&apos;t enter
-            real people. The data resets every day.
-          </p>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!user.must_change_password && <Reminders />}
-        {user.must_change_password ? (
-          passwordPage
-        ) : (
-          <Routes>
-            <Route
-              path="/structure/*"
-              element={
-                <Explorer
-                  basePath="/structure"
-                  levels={STRUCTURE_LEVELS}
-                  Detail={SectionStudents}
-                />
-              }
-            />
-            <Route path="/exams/days/:dayId/rooms/:roomId" element={<PlanRoom />} />
-            <Route path="/exams/days/:dayId/print/:kind" element={<PrintPlan />} />
-            <Route path="/exams/days/:dayId/emails" element={<SeatEmails />} />
-            <Route path="/exams/days/:dayId" element={<ExamDay />} />
-            <Route path="/exams/papers/:paperId" element={<PaperStudents />} />
-            <Route path="/exams/*" element={<Exams />} />
-            <Route path="/students" element={<StudentList />} />
-            <Route
-              path="/buildings/*"
-              element={
-                <Explorer
-                  basePath="/buildings"
-                  levels={VENUE_LEVELS}
-                  Detail={RoomLayout}
-                />
-              }
-            />
-            {isSuperAdmin && (
+        <main>
+          {isDemo && (
+            <p className="demo-note no-print">
+              Demo with made-up data. Everyone can see your changes, so don&apos;t enter
+              real people. The data resets every day.
+            </p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {!user.must_change_password && <Reminders />}
+          {user.must_change_password ? (
+            passwordPage
+          ) : (
+            <Routes>
               <Route
-                path="/admins"
-                element={<AdminAccounts onOwnAccountChanged={setUser} />}
+                path="/structure/*"
+                element={
+                  <Explorer
+                    basePath="/structure"
+                    levels={STRUCTURE_LEVELS}
+                    Detail={SectionStudents}
+                  />
+                }
               />
-            )}
-            <Route path="/password" element={passwordPage} />
-            <Route path="*" element={<Navigate to="/structure" replace />} />
-          </Routes>
-        )}
-      </main>
+              <Route path="/exams/days/:dayId/rooms/:roomId" element={<PlanRoom />} />
+              <Route path="/exams/days/:dayId/print/:kind" element={<PrintPlan />} />
+              <Route path="/exams/days/:dayId/emails" element={<SeatEmails />} />
+              <Route path="/exams/days/:dayId" element={<ExamDay />} />
+              <Route path="/exams/papers/:paperId" element={<PaperStudents />} />
+              <Route path="/exams/*" element={<Exams />} />
+              <Route path="/students" element={<StudentList />} />
+              <Route
+                path="/buildings/*"
+                element={
+                  <Explorer
+                    basePath="/buildings"
+                    levels={VENUE_LEVELS}
+                    Detail={RoomLayout}
+                  />
+                }
+              />
+              {isSuperAdmin && (
+                <Route
+                  path="/admins"
+                  element={<AdminAccounts onOwnAccountChanged={setUser} />}
+                />
+              )}
+              <Route path="/password" element={passwordPage} />
+              <Route path="*" element={<Navigate to="/exams" replace />} />
+            </Routes>
+          )}
+        </main>
+      </div>
     </UserContext>
   )
 }

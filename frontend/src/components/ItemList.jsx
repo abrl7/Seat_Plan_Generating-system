@@ -4,7 +4,7 @@ import ItemForm from './ItemForm.jsx'
 import ItemRow from './ItemRow.jsx'
 
 // Lists one level, such as the departments of one faculty.
-export default function ItemList({ level, parentId, canEdit, linkTo }) {
+export default function ItemList({ level, showHeading, parentId, canEdit, linkTo }) {
   const [items, setItems] = useState(null) // null means still loading
   const [error, setError] = useState('')
   const [addCount, setAddCount] = useState(0)
@@ -61,14 +61,18 @@ export default function ItemList({ level, parentId, canEdit, linkTo }) {
 
   return (
     <section>
-      <h2>{level.plural}</h2>
+      {showHeading && <h2>{level.plural}</h2>}
       {error && (
         <p className="error" role="alert">
           {error} <button onClick={reload}>Try again</button>
         </p>
       )}
       {!items && !error && <p>Loading…</p>}
-      {items?.length === 0 && <p className="hint">Nothing here yet.</p>}
+      {items?.length === 0 && (
+        <p className="hint">
+          No {level.plural.toLowerCase()} yet.{canEdit && ' Add the first one below.'}
+        </p>
+      )}
       {items?.length > 0 && (
         <ul className="items">
           {items.map((item) => (
@@ -87,9 +91,9 @@ export default function ItemList({ level, parentId, canEdit, linkTo }) {
 
       {canEdit && (
         <>
-          <h3>
+          <h2>
             Add {/^[aeiou]/.test(level.singular) ? 'an' : 'a'} {level.singular}
-          </h3>
+          </h2>
           {level.hint && <p className="hint">{level.hint}</p>}
           {/* A new key makes React build a fresh, empty form after each save. */}
           <ItemForm

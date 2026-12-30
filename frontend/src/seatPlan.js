@@ -36,3 +36,12 @@ export function seatGrid(benches, seats) {
   }
   return cells
 }
+
+// The rooms before and after one room of a plan. Empty rooms are skipped.
+export function neighbourRooms(rooms, roomId) {
+  const index = rooms.findIndex(({ id }) => id === roomId)
+  return {
+    previous: rooms.slice(0, index).findLast((room) => !room.is_empty),
+    next: rooms.slice(index + 1).find((room) => !room.is_empty),
+  }
+}

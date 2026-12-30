@@ -9,9 +9,9 @@ import {
 import ClashWarning from '../components/ClashWarning.jsx'
 import ItemForm from '../components/ItemForm.jsx'
 import ItemRow from '../components/ItemRow.jsx'
-import { formatDate } from '../dates.js'
+import { formatDate, formatTime } from '../dates.js'
 import { seatText } from '../layout.js'
-import { countDay, countPaper, studentText } from '../routine.js'
+import { countDay, countPaper, statusOfDay, studentText } from '../routine.js'
 
 const batchName = (batch) => `${batch.course_code} ${batch.intake_year}`
 
@@ -74,10 +74,9 @@ export default function ExamRoutine({ item: exam }) {
 
   return (
     <section>
-      <h2>Routine</h2>
       <p className="hint">
-        Open a date to choose its rooms. Open a paper to see its students or add resitting
-        ones.
+        Starts at {formatTime(exam.start_time)}. Open a date to choose its rooms and make its
+        seat plan. Open a paper to see its students or add resitting ones.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -85,9 +84,9 @@ export default function ExamRoutine({ item: exam }) {
         </p>
       )}
       {!data && !error && <p>Loading…</p>}
-      {data?.days.length === 0 && <p className="hint">No dates yet.</p>}
+      {data?.days.length === 0 && <p className="hint">No dates yet. Add the first exam date below.</p>}
       {data?.days.length > 0 && (
-        <ul className="items">
+        <ul className="items days">
           {data.days.map((day) => (
             <ItemRow
               key={day.id}
@@ -95,6 +94,7 @@ export default function ExamRoutine({ item: exam }) {
               canEdit
               linkTo={() => `/exams/days/${day.id}`}
               item={day}
+              status={statusOfDay(day)}
               onUpdate={(id, changes) => save(() => updateItem('exam-days', id, changes))}
               onDelete={(id) => save(() => deleteItem('exam-days', id))}
             >
@@ -106,7 +106,7 @@ export default function ExamRoutine({ item: exam }) {
 
       {data && (
         <>
-          <h3>Add a date</h3>
+          <h2>Add a date</h2>
           <ItemForm
             key={addCount}
             fields={DAY_LEVEL.fields}
@@ -202,7 +202,7 @@ function Papers({ day, batches, save }) {
           ))}
         </ul>
       )}
-      <details className="add">
+      <details className="add" open={day.papers.length === 0}>
         <summary>Add a paper</summary>
         <ItemForm
           key={addCount}

@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { getPlanAsExcel } from '../api.js'
 import { formatMoment } from '../dates.js'
-import { studentText } from '../routine.js'
+import { pairText, studentText } from '../routine.js'
+import { nextAction } from '../steps.js'
 import ConfirmButton from './ConfirmButton.jsx'
 import FindStudent from './FindStudent.jsx'
 import ItemForm from './ItemForm.jsx'
+import RoomMaps from './RoomMaps.jsx'
 
 const RULES = [
   { value: 'never', label: 'Never' },
@@ -55,10 +57,9 @@ const DEFAULTS = {
   use_all_rooms: false,
 }
 
-const pairText = (count) => (count === 1 ? '1 pair' : `${count} pairs`)
-
-// The seat plan of a date: make it, see how good it is, open its rooms, publish it.
-export default function PlanSection({ day, plan, actions }) {
+// The seat plan of a date: make it, see how good it is, open its rooms, change it.
+// Once there is a plan, the form for the rooms moves down, below the plan.
+export default function PlanSection({ day, plan, emails, roomsForm, actions }) {
   const [makeCount, setMakeCount] = useState(0)
 
   async function handleMake(settings) {
@@ -78,7 +79,9 @@ export default function PlanSection({ day, plan, actions }) {
   if (!plan) {
     return (
       <section>
-        <h2>Seat plan</h2>
+        <h2 id="plan" tabIndex={-1}>
+          Seat plan
+        </h2>
         <p className="hint">Uses the rooms saved above.</p>
         {form}
       </section>
@@ -87,54 +90,43 @@ export default function PlanSection({ day, plan, actions }) {
 
   const isPublished = Boolean(plan.published_at)
   return (
-    <section>
-      <h2>Seat plan: {isPublished ? 'published' : 'draft'}</h2>
-      <PlanStatus plan={plan} onUpdate={actions.update} />
-      <ul className="items">
-        {plan.rooms.map((room) => (
-          <li key={room.id}>
-            <div className="open">
-              <Link to={`/exams/days/${day.id}/rooms/${room.id}`}>
-                {room.building_code} {room.name}
-              </Link>
-              <div className="details">{describeRoom(room)}</div>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <FindStudent dayId={day.id} />
-      {isPublished && <PrintLinks day={day} />}
-      {isPublished && (
-        <>
-          <h3>Tell the students</h3>
+    <>
+      <section>
+        <h2 id="plan" tabIndex={-1}>
+          Seat plan: {isPublished ? 'published' : 'draft'}
+        </h2>
+        <PlanStatus plan={plan} onUpdate={actions.update} />
+        {/* The main button for the emails is in the next step, above. */}
+        {isPublished && nextAction(day, plan, emails)?.key !== 'emails' && (
           <p>
-            <Link to={`/exams/days/${day.id}/emails`}>Emails to students</Link>
+            <Link className="button" to={`/exams/days/${day.id}/emails`}>
+              Emails to students
+            </Link>
           </p>
-        </>
-      )}
+        )}
+        <RoomMaps dayId={day.id} plan={plan} />
+      </section>
 
-      <h3>{isPublished ? 'Change the plan' : 'Publish'}</h3>
-      {isPublished ? (
-        <ConfirmButton
-          label="Unpublish"
-          kind="danger"
-          question="Unpublish this plan? Students may already know their seats. Publish it again after your changes."
-          onConfirm={actions.unpublish}
-        />
-      ) : (
-        <>
-          <p className="hint">
-            {plan.is_outdated
-              ? 'Update the plan before you publish it.'
-              : 'Publishing locks the plan, and the papers and rooms of this date. Then you can print it.'}
-          </p>
-          {!plan.is_outdated && (
-            <ConfirmButton
-              label="Publish"
-              question={publishQuestion(plan.problems)}
-              onConfirm={actions.publish}
-            />
-          )}
+      <div className="side-by-side">
+        <section>
+          <FindStudent dayId={day.id} />
+        </section>
+        {isPublished && (
+          <section>
+            <PrintLinks day={day} />
+          </section>
+        )}
+      </div>
+
+      <section>
+        <h2>Change the plan</h2>
+        <details className="add">
+          <summary>Rooms</summary>
+          <div id="rooms" tabIndex={-1}>
+            {roomsForm}
+          </div>
+        </details>
+        {!isPublished && (
           <details className="add">
             <summary>Make a new plan</summary>
             <p className="hint">Uses the rooms saved above, and replaces this plan.</p>
@@ -145,15 +137,24 @@ export default function PlanSection({ day, plan, actions }) {
             )}
             {form}
           </details>
+        )}
+        {isPublished ? (
+          <ConfirmButton
+            label="Unpublish"
+            kind="danger"
+            question="Unpublish this plan? Students may already know their seats. Publish it again after your changes."
+            onConfirm={actions.unpublish}
+          />
+        ) : (
           <ConfirmButton
             label="Delete the plan"
             kind="danger"
             question="Delete this seat plan?"
             onConfirm={actions.remove}
           />
-        </>
-      )}
-    </section>
+        )}
+      </section>
+    </>
   )
 }
 
@@ -183,21 +184,21 @@ function PrintLinks({ day }) {
   const path = `/exams/days/${day.id}/print`
   return (
     <>
-      <h3>Print and export</h3>
+      <h2>Print and export</h2>
       <ul className="items">
-        <li>
+        <li className="opens">
           <div className="open">
             <Link to={`${path}/notice`}>Notice board list</Link>
             <div className="details">All roll numbers by room, without names</div>
           </div>
         </li>
-        <li>
+        <li className="opens">
           <div className="open">
             <Link to={`${path}/doors`}>Room door pages</Link>
             <div className="details">The benches of each room, without names</div>
           </div>
         </li>
-        <li>
+        <li className="opens">
           <div className="open">
             <Link to={`${path}/attendance`}>Attendance sheets</Link>
             <div className="details">For invigilators, with names and signatures</div>
@@ -222,23 +223,8 @@ function PrintLinks({ day }) {
   )
 }
 
-function publishQuestion({ never, avoid }) {
-  const count = never + avoid
-  return count === 0
-    ? 'Publish this plan?'
-    : `Publish this plan, although ${pairText(count)} of neighbours ${count === 1 ? 'has' : 'have'} the same paper?`
-}
-
 const textValues = (settings) =>
   Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, String(value)]))
-
-function describeRoom({ student_count, problems }) {
-  if (student_count === 0) return 'Empty'
-  const count = problems.never + problems.avoid
-  return [studentText(student_count), count > 0 && `${pairText(count)} with the same paper`]
-    .filter(Boolean)
-    .join(' · ')
-}
 
 function describeChanges({ to_seat, to_remove }) {
   if (to_seat + to_remove === 0) return 'Papers, rooms or student lists have changed.'

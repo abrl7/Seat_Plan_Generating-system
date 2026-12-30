@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { getEmailStatus, sendEmails } from '../api.js'
 import ConfirmButton from '../components/ConfirmButton.jsx'
 import EmailTime from '../components/EmailTime.jsx'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import { formatDate } from '../dates.js'
 
 const REFRESH_EVERY = 3000 // milliseconds
@@ -42,9 +43,7 @@ export default function SeatEmails() {
   if (!status) {
     if (!error) return <p>Loading…</p>
     return (
-      <p className="error" role="alert">
-        {error} <Link to={`/exams/days/${dayId}`}>Back to the date</Link>
-      </p>
+      <PageError message={error} to={`/exams/days/${dayId}`} label="Back to the date" />
     )
   }
 
@@ -58,14 +57,14 @@ export default function SeatEmails() {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/exams">All exams</Link>
-        <Link to={`/exams/days/${dayId}`}>
-          {status.exam_name}, {formatDate(status.held_on)}
-        </Link>
-        <span aria-current="page">Emails</span>
-      </nav>
-      <h1>Emails to students</h1>
+      <PageHeader
+        title="Emails to students"
+        trail={[
+          { to: '/exams', label: 'All exams' },
+          { to: `/exams/${status.exam_id}`, label: status.exam_name },
+          { to: `/exams/days/${dayId}`, label: formatDate(status.held_on) },
+        ]}
+      />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -74,7 +73,7 @@ export default function SeatEmails() {
       <Target status={status} />
       <WorkerWarning status={status} />
 
-      <ul className="items" aria-live="polite">
+      <ul className="counts" aria-live="polite">
         <Count label="Need an email" value={to_send} />
         <Count label="Waiting to be sent" value={waiting} />
         <Count label="Sent" value={sent} />
@@ -154,8 +153,7 @@ function WorkerWarning({ status }) {
 function Count({ label, value }) {
   return (
     <li>
-      <div className="open">{label}</div>
-      <strong>{value}</strong>
+      <strong>{value}</strong> {label}
     </li>
   )
 }

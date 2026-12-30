@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { getPlanForPrinting } from '../api.js'
 import AttendanceSheets from '../components/AttendanceSheets.jsx'
 import DoorPages from '../components/DoorPages.jsx'
 import NoticeBoard from '../components/NoticeBoard.jsx'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import { formatDate } from '../dates.js'
 
 const KINDS = {
@@ -48,10 +49,11 @@ export default function PrintPlan() {
 
   if (error || !Pages) {
     return (
-      <p className="error" role="alert">
-        {error || 'This page does not exist.'}{' '}
-        <Link to={`/exams/days/${dayId}`}>Back to the date</Link>
-      </p>
+      <PageError
+        message={error || 'This page does not exist.'}
+        to={`/exams/days/${dayId}`}
+        label="Back to the date"
+      />
     )
   }
   if (!plan) return <p>Loading…</p>
@@ -61,14 +63,14 @@ export default function PrintPlan() {
     <>
       <style>{`@page { size: ${paper}; margin: 10mm; }`}</style>
       <div className="no-print">
-        <nav aria-label="Breadcrumb" className="breadcrumb">
-          <Link to="/exams">All exams</Link>
-          <Link to={`/exams/days/${dayId}`}>
-            {plan.exam_name}, {formatDate(plan.held_on)}
-          </Link>
-          <span aria-current="page">{title}</span>
-        </nav>
-        <h2>{title}</h2>
+        <PageHeader
+          title={title}
+          trail={[
+            { to: '/exams', label: 'All exams' },
+            { to: `/exams/${plan.exam_id}`, label: plan.exam_name },
+            { to: `/exams/days/${dayId}`, label: formatDate(plan.held_on) },
+          ]}
+        />
         {plan.is_outdated && (
           <div className="notice warning" role="alert">
             <p>

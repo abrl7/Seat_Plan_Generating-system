@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { getItem } from '../api.js'
 import ItemList from '../components/ItemList.jsx'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import { useUser } from '../useUser.js'
 
 // Moves down through a list of levels, such as faculty, building and room.
@@ -61,11 +62,7 @@ function ExplorerLevel({ basePath, levels, Detail, rootLabel, ids }) {
   }, [levels, maxDepth, address])
 
   if (error) {
-    return (
-      <p className="error" role="alert">
-        {error} <Link to={basePath}>{rootLabel}</Link>
-      </p>
-    )
+    return <PageError message={error} to={basePath} label={rootLabel} />
   }
   if (!trail) return <p>Loading…</p>
 
@@ -75,27 +72,30 @@ function ExplorerLevel({ basePath, levels, Detail, rootLabel, ids }) {
     !level?.readOnly && (!level?.superAdminOnly || user.role === 'super_admin')
   const linkTo = (...path) => `${basePath}/${path.join('/')}`
 
+  // An opened item gives the page its name. Its list then gets a smaller heading.
+  const opened = trail.at(-1)
+  const openedLevel = levels[depth - 1]
+  const title = opened
+    ? (openedLevel.title ?? openedLevel.describe)(opened)
+    : level.plural
+  const pagesAbove = opened
+    ? [
+        { to: basePath, label: rootLabel },
+        ...trail.slice(0, -1).map((item, index) => ({
+          to: linkTo(...ids.slice(0, index + 1)),
+          label: levels[index].describe(item),
+        })),
+      ]
+    : []
+
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        {depth > 0 && <Link to={basePath}>{rootLabel}</Link>}
-        {trail.map((item, index) => {
-          const description = levels[index].describe(item)
-          return index === depth - 1 ? (
-            <span key={index} aria-current="page">
-              {description}
-            </span>
-          ) : (
-            <Link key={index} to={linkTo(...ids.slice(0, index + 1))}>
-              {description}
-            </Link>
-          )
-        })}
-      </nav>
+      <PageHeader title={title} trail={pagesAbove} />
       {level ? (
         <>
           <ItemList
             level={level}
+            showHeading={depth > 0}
             parentId={trail.at(-1)?.id}
             canEdit={canEdit}
             linkTo={depth < maxDepth ? (item) => linkTo(...ids, item.id) : undefined}

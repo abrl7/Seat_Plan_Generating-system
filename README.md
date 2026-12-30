@@ -9,7 +9,7 @@ sit, instead of making them search a crowded notice board.
 account needed. The data is made up. The free server sleeps when nobody uses it, so the
 first page can take a minute or two.
 
-![Seat plan of a room: nobody sits beside someone with the same paper](docs/images/seat-plan.png)
+![An exam date: five steps, and a small map of each room, colored by paper](docs/images/seat-plan.png)
 
 ## What it does
 
@@ -53,7 +53,7 @@ Some problems I found interesting:
 - **A demo that deletes its data every day,** but can never do that to a real database.
   ([why](docs/decisions.md#73-demo-mode-is-a-setting-with-a-second-lock-2026-12-30))
 
-About 300 backend tests run against a real PostgreSQL database. All 77 design decisions,
+About 300 backend tests run against a real PostgreSQL database. All 85 design decisions,
 with reasons and alternatives, are in [docs/decisions.md](docs/decisions.md).
 
 ## Contents
@@ -212,7 +212,14 @@ Use `remove` instead of `create` to delete them again.
 
 1. Open an exam date, choose enough rooms and press **Save**.
 2. Under **Seat plan**, choose the rules and press **Make the seat plan**.
-3. Open a room to see who sits where.
+3. Each room appears as a small map, colored by paper. Open one to see who sits where.
+
+The five steps at the top show what is done. The box below them has the button for the
+next one. Once there is a plan, you find the rooms and rules again under **Change the
+plan**.
+
+**Finding your way:** a row with an arrow opens a page, and the button at the top goes one
+level back. In a room of a plan, **Previous** and **Next** open the other rooms.
 
 | Setting | What it does |
 |---|---|
@@ -232,7 +239,7 @@ Use `remove` instead of `create` to delete them again.
 
 A new plan is a **draft**. You can change it until you publish it.
 
-- **Find a student:** search for a roll number or name under the list of rooms.
+- **Find a student:** search for a roll number or name under the maps of the rooms.
 - **Move a student:** open the room, choose the student, then choose an empty seat, or
   another student to swap with. To use another room, pick it at the bottom of the
   screen first. The app warns you if neighbours now have the same paper.
@@ -265,7 +272,7 @@ Publish the plan first. Then open the exam date and look under **Print and expor
 
 ### Email students their seats
 
-Publish the plan, open the exam date, and choose **Emails to students**. **Send emails**
+Publish the plan, open the exam date, and press **Email the students**. **Send emails**
 puts them in a queue, and the **worker**, a separate program, sends them. Start it in
 its own terminal:
 
@@ -290,7 +297,7 @@ cd backend && .venv/bin/python -m app.worker
 | 8 am on the exam day, or 2 hours before the exam if that is earlier | Everyone who still needs an email gets it. If the plan isn't ready, nobody does, and admins are told |
 
 - "Ready" means published and up to date. The timer never publishes a plan.
-- Change the time of a date under **Emails to students**, up to 7 days before the exam.
+- Change the time of a date on the same page, up to 7 days before the exam.
 - If you publish after the sending time, press **Send emails** yourself.
 - Reminders go to the admins of the faculty, and for board exams to super admins. They
   also appear at the top of every page.
@@ -423,8 +430,12 @@ frontend/
     api.js         All calls to the backend
     levels.js      Describes the levels, such as faculty, building and room
     dates.js       Shows dates and times
-    routine.js     Counts the students of papers and dates
+    routine.js     Counts students, and says what each date needs
     seatPlan.js    Prepares a room of a seat plan for drawing
+    steps.js       What is done for an exam date, and what comes next
+    showPart.js    Scrolls to a part of a page and puts the focus there
+    usePageTitle.js  Names the browser's tab
+    index.css      All colors and styles
     printing.js    Prepares a published plan for printing
     layout.js      The classroom grid: painting, copying, labels and totals
     layoutDraft.js Keeps unsaved classroom changes in the browser
@@ -477,3 +488,4 @@ least one section, so a new batch starts with Section A.
 7. Review, publish, print and Excel export (done)
 8. Emails to students, timer and reminders (done)
 9. Deployment with Docker, and a public demo (done)
+10. New design with steps, room maps and clearer navigation (done)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createItem, listItems, resetPassword, updateItem } from '../api.js'
 import ItemForm from '../components/ItemForm.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { PASSWORD_LIMITS } from '../passwordRules.js'
 import { useUser } from '../useUser.js'
 
@@ -69,7 +70,7 @@ export default function AdminAccounts({ onOwnAccountChanged }) {
 
   return (
     <section>
-      <h2>Admins</h2>
+      <PageHeader title="Admins" />
       <ul className="items">
         {admins.map((admin) => (
           <AdminRow
@@ -83,7 +84,7 @@ export default function AdminAccounts({ onOwnAccountChanged }) {
         ))}
       </ul>
 
-      <h3>Add an admin</h3>
+      <h2>Add an admin</h2>
       <p className="hint">
         Give them the temporary password yourself. They must change it when they first log
         in.

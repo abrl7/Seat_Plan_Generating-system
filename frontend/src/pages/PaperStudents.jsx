@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { addResit, getPaperStudents, listItems, removeResit } from '../api.js'
 import ClashWarning from '../components/ClashWarning.jsx'
+import PageHeader, { PageError } from '../components/PageHeader.jsx'
 import SearchForm from '../components/SearchForm.jsx'
 import { formatDate } from '../dates.js'
 
@@ -40,9 +41,7 @@ export default function PaperStudents() {
 
   if (!paper) {
     return error ? (
-      <p className="error" role="alert">
-        {error} <Link to="/exams">All exams</Link>
-      </p>
+      <PageError message={error} to="/exams" label="All exams" />
     ) : (
       <p>Loading…</p>
     )
@@ -53,14 +52,13 @@ export default function PaperStudents() {
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/exams">All exams</Link>
-        <Link to={`/exams/${paper.exam_id}`}>{paper.exam_name}</Link>
-        <span aria-current="page">{paper.subject}</span>
-      </nav>
-      <h2>
-        {paper.subject} {paper.code && `(${paper.code})`}
-      </h2>
+      <PageHeader
+        title={paper.code ? `${paper.subject} (${paper.code})` : paper.subject}
+        trail={[
+          { to: '/exams', label: 'All exams' },
+          { to: `/exams/${paper.exam_id}`, label: paper.exam_name },
+        ]}
+      />
       <p className="hint">
         {formatDate(paper.held_on)} · {total === 1 ? '1 student' : `${total} students`}
       </p>
@@ -72,7 +70,7 @@ export default function PaperStudents() {
       <ClashWarning clashes={paper.clashes} />
 
       <section>
-        <h3>Resitting ({resits.length})</h3>
+        <h2>Resitting ({resits.length})</h2>
         {resits.length > 0 && (
           <ul className="items">
             {resits.map((student) => (
@@ -93,7 +91,7 @@ export default function PaperStudents() {
       </section>
 
       <section>
-        <h3>From the batches ({students.length})</h3>
+        <h2>From the batches ({students.length})</h2>
         {students.length > 0 && (
           <ul className="items">
             {students.map((student) => (

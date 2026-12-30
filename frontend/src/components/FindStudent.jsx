@@ -23,7 +23,7 @@ export default function FindStudent({ dayId }) {
 
   return (
     <>
-      <h3>Find a student</h3>
+      <h2>Find a student</h2>
       <SearchForm
         key={search}
         search={search}
@@ -39,7 +39,7 @@ export default function FindStudent({ dayId }) {
       {result?.total > 0 && (
         <ul className="items">
           {result.items.map((student) => (
-            <li key={student.student_id}>
+            <li key={student.student_id} className="opens">
               <div className="open">
                 <Link
                   to={`/exams/days/${dayId}/rooms/${student.room_id}?student=${student.student_id}`}

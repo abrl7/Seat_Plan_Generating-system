@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { changePassword } from '../api.js'
 import ItemForm from '../components/ItemForm.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { PASSWORD_LIMITS } from '../passwordRules.js'
 
 const FIELDS = [
@@ -41,7 +42,7 @@ export default function ChangePassword({ isTemporary, onChanged }) {
 
   return (
     <section className="narrow">
-      <h2>Change password</h2>
+      <PageHeader title="Change password" />
       {isTemporary && <p>You have a temporary password. Choose your own to continue.</p>}
       {savedCount > 0 && (
         <p role="status">Password changed. Other browsers have been logged out.</p>

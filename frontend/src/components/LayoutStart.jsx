@@ -62,7 +62,7 @@ export default function LayoutStart({ roomId, onStart }) {
       <ItemForm fields={SIZE_FIELDS} submitLabel="Create grid" onSubmit={handleSize} />
       {rooms.length > 0 && (
         <>
-          <h3>Or copy another room</h3>
+          <h2>Or copy another room</h2>
           <ItemForm
             fields={[{ name: 'source', label: 'Room', options: rooms }]}
             submitLabel="Copy"

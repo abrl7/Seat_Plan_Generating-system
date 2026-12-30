@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { logIn, logInToDemo } from '../api.js'
 import ItemForm from '../components/ItemForm.jsx'
+import RoomMap from '../components/RoomMap.jsx'
+import { styleOfPapers } from '../seatPlan.js'
+import { usePageTitle } from '../usePageTitle.js'
 
 const FIELDS = [
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'username' },
@@ -13,22 +16,47 @@ const FIELDS = [
   },
 ]
 
+// A made-up room as decoration: 7 rows with an aisle, and neighbours with other papers.
+const STYLES = styleOfPapers([{ id: 0 }, { id: 1 }, { id: 2 }])
+const BENCHES = [1, 2, 3, 4, 5, 6, 7].flatMap((row_number) =>
+  [1, 2, 4].map((column_number) => ({
+    row_number,
+    column_number,
+    seats: 3,
+    is_broken: false,
+  })),
+)
+const SEATS = BENCHES.flatMap(({ row_number, column_number }) =>
+  [1, 2, 3].map((seat_number) => ({
+    row_number,
+    column_number,
+    seat_number,
+    paper_id: (row_number + seat_number) % 3,
+  })),
+)
+
 export default function Login({ isDemo, onLogin }) {
+  usePageTitle('')
   return (
-    <main className="narrow">
-      <h1>Exam Seat Plan Generator</h1>
-      {isDemo ? (
-        <DemoLogin onLogin={onLogin} />
-      ) : (
-        <>
-          <h2>Admin login</h2>
-          <ItemForm
-            fields={FIELDS}
-            submitLabel="Log in"
-            onSubmit={async (values) => onLogin(await logIn(values))}
-          />
-        </>
-      )}
+    <main className="login">
+      <div className="login-room">
+        <RoomMap benches={BENCHES} seats={SEATS} styles={STYLES} />
+      </div>
+      <div className="narrow">
+        <h1>Exam Seat Plan Generator</h1>
+        {isDemo ? (
+          <DemoLogin onLogin={onLogin} />
+        ) : (
+          <>
+            <h2>Admin login</h2>
+            <ItemForm
+              fields={FIELDS}
+              submitLabel="Log in"
+              onSubmit={async (values) => onLogin(await logIn(values))}
+            />
+          </>
+        )}
+      </div>
     </main>
   )
 }
@@ -49,7 +77,7 @@ function DemoLogin({ onLogin }) {
   }
 
   return (
-    <div className="notice">
+    <div>
       <p>
         Look around with about 2,000 made-up students. You are the admin of a faculty: make
         a seat plan, move students, publish and print it.

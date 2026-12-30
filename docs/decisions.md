@@ -489,3 +489,60 @@ team, because a mistake never reaches `main`.
 **Choice:** Render deploys only after the checks on GitHub pass (`checksPass`).
 **Why:** a mistake in `main` doesn't break the public demo.
 **Alternative:** deploy at once, which is a few minutes faster.
+
+## 78. An exam date shows its next step (2026-12-30)
+**Choice:** five steps at the top: papers, rooms, seat plan, published, emails. The first one
+that isn't done is marked.
+**Why:** an admin mainly wants to know if everything is ready. Before, the next thing to do
+was far down on a long page.
+**Alternative:** a separate page for each step. Then you can't see everything at once.
+
+## 79. Rooms are shown as small maps (2026-12-30)
+**Choice:** a drawing of each room, with one square per seat in the color of its paper. The
+seats come with the plan, without names.
+**Why:** you see at once how full and how mixed a room is. The server already reads all
+seats to count the problems, so this needs only one small extra query.
+**Alternative:** a request for each room, which means many requests for a large exam.
+
+## 80. Plain CSS instead of a design library (2026-12-30)
+**Choice:** our own styles in one file, with the colors as variables at the top.
+**Why:** every page already shares a few components, so one file changes them all.
+**Alternative:** Tailwind or MUI. Faster for a new app, but here every page would have to be
+rewritten.
+
+## 81. The font is part of the app (2026-12-30)
+**Choice:** Atkinson Hyperlegible Next, installed with npm. Printed pages keep the font of
+the computer.
+**Why:** 0 and O look different, which matters for roll numbers. Our security rules block
+fonts from other websites, and visitors' browsers don't contact Google. Door pages are
+measured before printing, so their font must not arrive late.
+**Alternative:** Google Fonts, or only the computer's own font.
+
+## 82. The back button goes one level up (2026-12-30)
+**Choice:** every page below the first level has a button at the top that names the page
+above it. On a computer, the full path is beside it. On a phone, only the button is shown.
+**Why:** the label is always true, also when you open a page from a bookmark. On a phone the
+path needed several lines.
+**Alternative:** going to the last page you saw. The browser's own button already does that,
+and it can lead out of the app. Some design guides advise against a back button together with
+a path. We keep both, because our pages go up to five levels deep.
+
+## 83. A whole row opens its page (2026-12-30)
+**Choice:** the link is stretched over its row with CSS, and an arrow shows that the row
+opens something. Edit and Delete lie above it, in a quieter style.
+**Why:** a large target is easy to hit, and it is still one normal link for the keyboard,
+screen readers and "open in a new tab".
+**Alternative:** a click handler on the row, which none of those would notice.
+
+## 84. One box with the next step (2026-12-30)
+**Choice:** below the five steps, a box says what to do now and has the button for it. There
+is no box when a warning on the page already has the right button.
+**Why:** a new user doesn't have to know the order of the work.
+**Alternative:** a guided tour. People often skip those, and it helps only once.
+
+## 85. The list of dates shows only what is cheap to know (2026-12-30)
+**Choice:** each date shows "Next: choose rooms", "Draft seat plan" or "Published". It doesn't
+say if a plan is out of date. The page of the date does.
+**Why:** whether a plan exists needs one query for all dates. Checking if it is out of date
+means collecting all students and rooms of each date.
+**Alternative:** check every date, which makes the list slower with each one.

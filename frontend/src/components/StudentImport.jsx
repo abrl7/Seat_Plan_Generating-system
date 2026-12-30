@@ -133,13 +133,13 @@ function Report({ report, fileName }) {
       )}
       {!saved && changed.length > 0 && (
         <>
-          <h3>Changes</h3>
+          <h2>Changes</h2>
           <ShortList items={changed} show={describeChanges} />
         </>
       )}
       {!saved && report.new.length > 0 && (
         <>
-          <h3>New</h3>
+          <h2>New</h2>
           <ShortList
             items={report.new}
             show={(student) =>
