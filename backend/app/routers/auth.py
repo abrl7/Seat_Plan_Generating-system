@@ -5,7 +5,7 @@ from fastapi import APIRouter, Response, status
 from app.config import settings
 from app.routers.common import SESSION_COOKIE, DbSession, LoggedInUser, SessionToken
 from app.schemas.accounts import LoginRequest, PasswordChange, UserRead
-from app.services import auth
+from app.services import auth, demo
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -17,15 +17,19 @@ COOKIE_OPTIONS = {
 }
 
 
-@router.post("/login")
-def login(data: LoginRequest, response: Response, db: DbSession) -> UserRead:
-    user, token = auth.login(db, data.email, data.password)
+def set_login_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         SESSION_COOKIE,
         token,
         max_age=int(auth.SESSION_LENGTH.total_seconds()),
         **COOKIE_OPTIONS,
     )
+
+
+@router.post("/login")
+def login(data: LoginRequest, response: Response, db: DbSession) -> UserRead:
+    user, token = auth.login(db, data.email, data.password)
+    set_login_cookie(response, token)
     return user
 
 
@@ -45,4 +49,5 @@ def get_me(user: LoggedInUser) -> UserRead:
 def change_password(
     data: PasswordChange, user: LoggedInUser, db: DbSession, token: SessionToken
 ) -> None:
+    demo.forbid_in_demo()
     auth.change_password(db, user, token, data.current_password, data.new_password)

@@ -2,6 +2,7 @@
 
 from app.models.academic import Batch, Course, Department, Faculty, Section
 from app.models.accounts import LoginSession, Role, User
+from app.models.demo import DemoState
 from app.models.emails import Email, EmailTimer, WorkerStatus
 from app.models.exams import (
     Exam,
@@ -21,6 +22,7 @@ __all__ = [
     "Bench",
     "Building",
     "Course",
+    "DemoState",
     "Department",
     "Email",
     "EmailTimer",

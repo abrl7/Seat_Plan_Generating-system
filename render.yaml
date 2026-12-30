@@ -1,0 +1,63 @@
+# The free public demo on Render. See docs/demo.md.
+# A real installation uses compose.yaml instead.
+
+services:
+  # The API and the worker. Sleeps after 15 minutes without visitors.
+  - type: web
+    name: seat-plan-demo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh start-demo.sh
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      # The database is at Neon. Check that we really talk to Neon.
+      - key: DB_SSLMODE
+        value: verify-full
+      - key: DB_SSLROOTCERT
+        value: /etc/ssl/certs/ca-certificates.crt
+      # "sync: false" means: Render asks for these, and they are never in Git.
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+  # The website. Never sleeps.
+  - type: web
+    name: seat-plan-demo
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    routes:
+      # The browser sees one address, so the login cookie works. If Render gives the
+      # API another address than this one, correct it here.
+      - type: rewrite
+        source: /api/*
+        destination: https://seat-plan-demo-api.onrender.com/api/*
+      # React decides what /exams or /students shows.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # The same rules as in frontend/Caddyfile.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: same-origin

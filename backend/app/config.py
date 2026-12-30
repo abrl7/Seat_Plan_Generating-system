@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # No default, so the app refuses to start without one.
     # SecretStr hides the value if settings are ever printed or logged.
     db_password: SecretStr = Field(min_length=1)
+    # For a database on another server: "verify-full" encrypts the connection and
+    # checks with these trusted certificates that it is the right server.
+    db_sslmode: Literal["prefer", "verify-full"] = "prefer"
+    db_sslrootcert: str | None = None
 
     # Safe by default. Only a computer without HTTPS should turn this off.
     cookie_secure: bool = True
@@ -41,6 +45,15 @@ class Settings(BaseSettings):
     # turned on. So nobody writes to real students by accident.
     email_test_address: EmailStr | None = None
     email_send_to_students: bool = False
+
+    # A public demo: anyone can log in, and all data is deleted every day.
+    demo_mode: bool = False
+
+    @model_validator(mode="after")
+    def check_demo_settings(self) -> Self:
+        if self.demo_mode and self.email_host is not None:
+            raise ValueError("A demo must not send emails. Remove EMAIL_HOST.")
+        return self
 
     @model_validator(mode="after")
     def check_email_settings(self) -> Self:
@@ -78,7 +91,15 @@ class Settings(BaseSettings):
             host=self.db_host,
             port=self.db_port,
             database=self.db_name,
+            query=self._ssl_options,
         )
+
+    @property
+    def _ssl_options(self) -> dict[str, str]:
+        options = {"sslmode": self.db_sslmode}
+        if self.db_sslrootcert:
+            options["sslrootcert"] = self.db_sslrootcert
+        return options
 
 
 settings = Settings()

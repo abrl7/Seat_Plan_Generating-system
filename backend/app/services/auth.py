@@ -52,7 +52,11 @@ def login(db: Session, email: str, password: str) -> tuple[User, str]:
     if not _check_password(db, user, password):
         db.commit()  # keeps the count of wrong passwords
         raise NotLoggedInError(LOGIN_FAILED)
+    return start_session(db, user)
 
+
+def start_session(db: Session, user: User) -> tuple[User, str]:
+    """Log this user in. The caller must have checked that they may."""
     now = datetime.now(UTC)
     token = new_token()
     db.execute(delete(LoginSession).where(LoginSession.expires_at <= now))

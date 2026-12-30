@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
-import { getMe, logOut, setLoggedOutHandler } from './api.js'
+import { getDemoInfo, getMe, logOut, setLoggedOutHandler } from './api.js'
 import { STRUCTURE_LEVELS, VENUE_LEVELS } from './levels.js'
+import Loading from './components/Loading.jsx'
 import Reminders from './components/Reminders.jsx'
 import StudentList from './components/StudentList.jsx'
 import AdminAccounts from './pages/AdminAccounts.jsx'
@@ -20,12 +21,20 @@ import { UserContext } from './useUser.js'
 
 export default function App() {
   const [user, setUser] = useState(undefined) // undefined: not known yet, null: logged out
+  const [isDemo, setIsDemo] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
     setLoggedOutHandler(() => setUser(null))
-    getMe().then(setUser, (problem) => setError(problem.message))
+    // First the login, because it waits until the server has started.
+    getMe()
+      .then(async (me) => {
+        const { is_demo } = await getDemoInfo()
+        setIsDemo(is_demo)
+        setUser(me)
+      })
+      .catch((problem) => setError(problem.message))
   }, [])
 
   async function handleLogOut() {
@@ -39,11 +48,11 @@ export default function App() {
   }
 
   if (user === undefined) {
-    return <main>{error ? <p className="error">{error}</p> : <p>Loading…</p>}</main>
+    return <main>{error ? <p className="error">{error}</p> : <Loading />}</main>
   }
 
   // The address stays the same, so after login you land on the page you wanted.
-  if (user === null) return <Login onLogin={setUser} />
+  if (user === null) return <Login isDemo={isDemo} onLogin={setUser} />
 
   const isSuperAdmin = user.role === 'super_admin'
   const passwordPage = (
@@ -65,7 +74,7 @@ export default function App() {
               <NavLink to="/buildings">Buildings</NavLink>
               <NavLink to="/exams">Exams</NavLink>
               {isSuperAdmin && <NavLink to="/admins">Admins</NavLink>}
-              <NavLink to="/password">Password</NavLink>
+              {!isDemo && <NavLink to="/password">Password</NavLink>}
             </>
           )}
           <div className="who">
@@ -73,6 +82,12 @@ export default function App() {
             <button onClick={handleLogOut}>Log out</button>
           </div>
         </header>
+        {isDemo && (
+          <p className="demo-note no-print">
+            Demo with made-up data. Everyone can see your changes, so don&apos;t enter
+            real people. The data resets every day.
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

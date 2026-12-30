@@ -23,6 +23,7 @@ PASSWORD = "correct horse battery"
 
 # Whatever .env says, tests never use a real mail server.
 settings.email_host = None
+settings.demo_mode = False
 
 
 @pytest.fixture(scope="session")

@@ -143,12 +143,28 @@ export const resetPassword = (userId, temporaryPassword) =>
     body: { temporary_password: temporaryPassword },
   })
 
+const START_LIMIT = 120_000 // milliseconds
+const RETRY_AFTER = 3000
+
 // Returns null when nobody is logged in, which is not an error here.
+//
+// This is the first request of the app. A free server sleeps when nobody uses it and
+// needs about a minute to start, so keep trying for a while.
 export async function getMe() {
-  const response = await fetch('/api/auth/me').catch(() => null)
-  if (response?.status === 401) return null
-  if (!response?.ok) {
-    throw new Error('The server is not responding properly. Is the backend running?')
+  const giveUpAt = Date.now() + START_LIMIT
+  while (true) {
+    const response = await fetch('/api/auth/me').catch(() => null)
+    if (response?.status === 401) return null
+    // While it starts, some hosts answer with a waiting page instead of an error.
+    const user = response?.ok ? await response.json().catch(() => null) : null
+    if (user) return user
+    if (Date.now() > giveUpAt) {
+      throw new Error('The server is not responding properly. Is the backend running?')
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER))
   }
-  return response.json()
 }
+
+export const getDemoInfo = () => request('demo')
+
+export const logInToDemo = () => request('demo/login', { method: 'POST' })

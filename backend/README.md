@@ -127,6 +127,9 @@ computer. `.env.example` lists every setting. Restart the API after a change.
 | `DB_NAME` | `seatplan` | Database name |
 | `DB_HOST` | `localhost` | Where PostgreSQL runs |
 | `DB_PORT` | `5432` | PostgreSQL's port |
+| `DB_SSLMODE` | `prefer` | `verify-full` for a database on another server. Also needs the next setting |
+| `DB_SSLROOTCERT` | none | File with trusted certificates |
+| `DEMO_MODE` | `false` | **Never turn this on for real data.** Anyone can log in, and all data is deleted every day |
 | `COOKIE_SECURE` | `true` | `true` sends the login cookie only over HTTPS. Set `false` on your own computer, never on a real server |
 | `TIME_ZONE` | `Asia/Kathmandu` | Exam dates and times are meant in this time zone |
 | `EMAIL_HOST` | none | Mail server, such as `smtp.gmail.com`. Without it, emails become files in `outbox/` |
@@ -192,6 +195,7 @@ The files worth knowing:
 | `app/services/email_timer.py` | When emails go out by themselves, and reminders to admins |
 | `app/services/mailer.py` | Hands one email to a mail server, or writes it to a file |
 | `app/worker.py` | Sends the emails in the queue |
+| `app/services/demo.py` | The public demo: login without a password, and the daily reset |
 | `app/services/plan_export.py` | Published plans for printing, and the Excel file |
 | `app/services/availability.py` | Stops a batch or room from being used twice on one date |
 | `app/services/exam_rooms.py` | The rooms of an exam date |
@@ -255,6 +259,8 @@ The files worth knowing:
 - If the worker crashes in the middle of an email, that student may get it twice, about
   10 minutes later. We prefer that to a student who gets none.
 - Emails of test mode don't count as sent once real sending is turned on.
+- The demo resets only a database with a row in `demo_state`. It adds that row only to an
+  empty database, and otherwise refuses to start.
 - Only published plans can be printed or exported. Pages for students show roll numbers
   and never names.
 - Bench labels such as B2 are worked out in two places: `label_benches` in
@@ -305,6 +311,7 @@ faculties → departments → courses → batches → sections → students
 | `seat_assignments` | Which student sits in which seat |
 | `emails` | Every email to a student, or reminder to an admin: waiting, sending, sent or failed |
 | `email_timers` | The sending time chosen for a date, and what the timer already did |
+| `demo_state` | One row in the demo's database, and none in any other |
 | `worker_status` | One row: when the worker was last seen, and its problem |
 | `paper_batches` | Which batches sit each paper |
 | `paper_resits` | Which other students resit it |
@@ -432,6 +439,7 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_seating.py` | The seating engine, without a database |
 | `test_plans.py` | Making, storing and reading seat plans |
 | `test_email_timer.py` | The timer, and who is reminded when |
+| `test_demo.py` | The demo, and that it never deletes other data |
 | `test_emails.py` | The email queue, the worker and mail server errors |
 | `test_plan_export.py` | Printing and the Excel file |
 | `test_plan_changes.py` | Moving students, late students and publishing |

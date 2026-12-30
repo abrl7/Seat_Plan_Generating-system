@@ -3,6 +3,7 @@
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.config import settings
 from app.errors import (
     AppError,
     BadRequestError,
@@ -16,6 +17,7 @@ from app.routers import (
     batches,
     buildings,
     courses,
+    demo,
     departments,
     exam_days,
     exams,
@@ -30,9 +32,13 @@ from app.routers import (
 )
 from app.routers.common import get_current_user
 
-app = FastAPI(title="Exam Seat Plan Generator")
+app = FastAPI(
+    title="Exam Seat Plan Generator",
+    # Visitors of the demo can reach this server directly. They don't need /docs.
+    openapi_url=None if settings.demo_mode else "/openapi.json",
+)
 
-for module in (health, auth):
+for module in (health, auth, demo):
     app.include_router(module.router, prefix="/api")
 
 # Everything here needs a login, even if an endpoint forgets to ask for one.

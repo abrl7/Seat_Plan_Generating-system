@@ -5,4 +5,5 @@
 !alembic.ini
 !alembic
 !app
+!start-demo.sh
 **/__pycache__

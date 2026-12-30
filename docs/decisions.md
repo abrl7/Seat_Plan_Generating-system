@@ -454,3 +454,26 @@ as in development. Caddy also gets HTTPS certificates by itself.
 **Why:** `.env` and student emails can't end up in an image, nor can a secret file that
 someone adds later.
 **Alternative:** list what to leave out, which fails when a file is forgotten.
+
+## 72. The demo runs on Render, with its database at Neon (2026-12-30)
+**Choice:** website and API at Render, PostgreSQL at Neon, all on free plans.
+**Why:** no bank card for Oracle or Google Cloud. Render deletes its own free database after
+a month, and Neon's has no time limit.
+**Alternative:** everything at Render, with a new database every month.
+
+## 73. Demo mode is a setting, with a second lock (2026-12-30)
+**Choice:** `DEMO_MODE` is off by default. The daily reset also needs a mark in the database,
+which the app sets only if the database is empty.
+**Why:** one wrong setting must never delete real data.
+**Alternative:** only the setting, or a separate copy of the app that would soon differ.
+
+## 74. The demo resets when someone visits (2026-12-30)
+**Choice:** the button checks the age of the data, and creates it again after 24 hours.
+**Why:** the free server sleeps at night, so nothing could run at a fixed time.
+**Alternative:** separate data for each visitor, which needs far more code.
+
+## 75. Check the certificate of the database (2026-12-30)
+**Choice:** `verify-full` for a database on another server.
+**Why:** Neon's own example, `require`, encrypts the connection but doesn't check who is on
+the other side.
+**Alternative:** `require`, which works without a list of certificates.

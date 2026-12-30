@@ -711,3 +711,8 @@ button.plan-seat.chosen {
     break-inside: avoid;
   }
 }
+
+.demo-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
