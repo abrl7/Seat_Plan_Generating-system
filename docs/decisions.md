@@ -477,3 +477,15 @@ which the app sets only if the database is empty.
 **Why:** Neon's own example, `require`, encrypts the connection but doesn't check who is on
 the other side.
 **Alternative:** `require`, which works without a list of certificates.
+
+## 76. GitHub runs all tests after every push (2026-12-30)
+**Choice:** GitHub Actions, with a real PostgreSQL database.
+**Why:** nobody has to remember it, and a fresh computer also finds packages missing from
+`requirements.txt`. It is free for public repositories.
+**Alternative:** tests before each merge, with branches and pull requests. Better for a
+team, because a mistake never reaches `main`.
+
+## 77. The demo waits for the tests (2026-12-30)
+**Choice:** Render deploys only after the checks on GitHub pass (`checksPass`).
+**Why:** a mistake in `main` doesn't break the public demo.
+**Alternative:** deploy at once, which is a few minutes faster.

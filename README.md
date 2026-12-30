@@ -1,5 +1,7 @@
 # Exam Seat Plan Generator
 
+[![Tests](https://github.com/abrl7/Seat_Plan_Generating-system/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/abrl7/Seat_Plan_Generating-system/actions/workflows/tests.yml)
+
 Seats university students fairly during exams, and tells each of them by email where to
 sit, instead of making them search a crowded notice board.
 
@@ -51,7 +53,7 @@ Some problems I found interesting:
 - **A demo that deletes its data every day,** but can never do that to a real database.
   ([why](docs/decisions.md#73-demo-mode-is-a-setting-with-a-second-lock-2026-12-30))
 
-About 300 backend tests run against a real PostgreSQL database. All 75 design decisions,
+About 300 backend tests run against a real PostgreSQL database. All 77 design decisions,
 with reasons and alternatives, are in [docs/decisions.md](docs/decisions.md).
 
 ## Contents
@@ -379,6 +381,11 @@ cd backend && .venv/bin/python -m pytest
 cd frontend && npm test && npm run lint
 ```
 
+GitHub runs all of this after every push to `main`
+([tests.yml](.github/workflows/tests.yml)), and also builds the website and checks that no
+migration is missing. Render updates the public demo only if everything passes. If a check
+fails, open **Actions** on GitHub, choose the red run and then the red step.
+
 ## Troubleshooting
 
 More backend problems and everyday tasks are in the [backend guide](backend/README.md).
@@ -430,8 +437,9 @@ docs/
   deployment.md    Running the app with Docker
   demo.md          The free public demo on Render and Neon
   images/          Screenshots for this page
-render.yaml        Describes the public demo for Render
   decisions.md     Why we chose each option
+render.yaml        Describes the public demo for Render
+.github/workflows/ Automatic tests on GitHub
 ```
 
 ## How the data is organised

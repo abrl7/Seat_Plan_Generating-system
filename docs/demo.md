@@ -55,7 +55,8 @@ Then open the address of `seat-plan-demo`. That is the link for the portfolio.
 
 ## Changes
 
-Render builds both services again after each push to `main`.
+After each push to `main`, GitHub runs all tests. If they pass, Render builds both services
+again. If one fails, the old version stays online.
 
 ## Troubleshooting
 
@@ -67,4 +68,5 @@ Open the service at Render and read **Logs**.
 | `already has data and is not a demo` | `DB_HOST` or `DB_NAME` points to another database. Use an empty one |
 | `certificate verify failed` or `does not match host name` | `DB_HOST` is wrong. Copy only the host |
 | The page stays at "Starting the server" | Open the API's address with `/api/health` at the end. If that works, the address in `render.yaml` is wrong |
+| Render doesn't build after a push | Look at **Actions** on GitHub. Render waits for the tests, and doesn't build if one failed or none ran |
 | Neon says a limit is reached | The free plan starts again next month |

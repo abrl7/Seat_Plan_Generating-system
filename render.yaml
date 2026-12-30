@@ -7,6 +7,8 @@ services:
     name: seat-plan-demo-api
     runtime: docker
     plan: free
+    # Wait for the tests on GitHub (.github/workflows/tests.yml).
+    autoDeployTrigger: checksPass
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
@@ -34,6 +36,8 @@ services:
   - type: web
     name: seat-plan-demo
     runtime: static
+    # Wait for the tests on GitHub (.github/workflows/tests.yml).
+    autoDeployTrigger: checksPass
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
