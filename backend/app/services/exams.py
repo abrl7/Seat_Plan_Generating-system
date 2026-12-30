@@ -6,29 +6,26 @@ from datetime import date
 from sqlalchemy import Select, delete, func, select
 from sqlalchemy.orm import Session
 
-from app.errors import (
-    BadRequestError,
-    ConflictError,
-    ForbiddenError,
-    NotFoundError,
-)
+from app.errors import BadRequestError, ForbiddenError
 from app.models import (
     Batch,
     Course,
     Department,
     Exam,
     ExamDay,
+    ExamDayRoom,
     ExamKind,
     Faculty,
     Paper,
     PaperBatch,
     PaperResit,
     Role,
+    Room,
     Section,
     Student,
     User,
 )
-from app.services import crud, permissions, sittings
+from app.services import availability, crud, layouts, permissions, sittings
 
 
 def create_exam(db: Session, user: User, values: dict) -> Exam:
@@ -84,18 +81,19 @@ def list_batches(db: Session, exam: Exam) -> list[dict]:
     return [dict(row) for row in db.execute(_allowed_batches(exam)).mappings()]
 
 
-def read_routine(db: Session, exam: Exam) -> list[dict]:
-    """Every date with its papers and batches.
+def read_routine(db: Session, exam: Exam, day_id: int | None = None) -> list[dict]:
+    """Every date, or only one, with its papers, batches and number of seats.
 
     The number of queries stays the same, however long the routine is.
     """
-    days = db.scalars(
-        select(ExamDay).where(ExamDay.exam_id == exam.id).order_by(ExamDay.held_on)
-    ).all()
+    query = select(ExamDay).where(ExamDay.exam_id == exam.id).order_by(ExamDay.held_on)
+    if day_id is not None:
+        query = query.where(ExamDay.id == day_id)
+    days = db.scalars(query).all()
+    day_ids = [day.id for day in days]
     papers = db.scalars(
         select(Paper)
-        .join(ExamDay, Paper.exam_day_id == ExamDay.id)
-        .where(ExamDay.exam_id == exam.id)
+        .where(Paper.exam_day_id.in_(day_ids))
         .order_by(Paper.subject)
     ).all()
     batch_rows = db.execute(
@@ -123,6 +121,14 @@ def read_routine(db: Session, exam: Exam) -> list[dict]:
             .group_by(PaperResit.paper_id)
         ).all()
     )
+    seats_of = defaultdict(list)  # the usable seats of each room in use
+    for used_day_id, seats in db.execute(
+        select(ExamDayRoom.exam_day_id, layouts.usable_seats())
+        .join(Room, ExamDayRoom.room_id == Room.id)
+        .where(ExamDayRoom.exam_day_id.in_(day_ids))
+    ):
+        seats_of[used_day_id].append(seats)
+
     clashes_of = defaultdict(list)
     for clash in sittings.find_clashes(db, [day.held_on for day in days]):
         if exam.id in clash["exam_ids"]:
@@ -150,13 +156,15 @@ def read_routine(db: Session, exam: Exam) -> list[dict]:
             "held_on": day.held_on,
             "papers": papers_of[day.id],
             "clashes": clashes_of[day.held_on],
+            "room_count": len(seats_of[day.id]),
+            "seat_count": sum(seats_of[day.id]),
         }
         for day in days
     ]
 
 
 def move_day(db: Session, day_id: int, held_on: date) -> ExamDay:
-    day = _lock_day(db, day_id)
+    day = availability.lock_day(db, day_id)
     batch_ids = list(
         db.scalars(
             select(PaperBatch.batch_id)
@@ -164,16 +172,22 @@ def move_day(db: Session, day_id: int, held_on: date) -> ExamDay:
             .where(Paper.exam_day_id == day.id)
         )
     )
-    _check_free(db, batch_ids, held_on, Paper.exam_day_id != day.id)
+    availability.check_batches(db, batch_ids, held_on, Paper.exam_day_id != day.id)
+    room_ids = list(
+        db.scalars(
+            select(ExamDayRoom.room_id).where(ExamDayRoom.exam_day_id == day.id)
+        )
+    )
+    availability.check_rooms(db, room_ids, held_on, day.id)
     with crud.saving(db):
         day.held_on = held_on
     return day
 
 
 def create_paper(db: Session, day_id: int, values: dict, batch_ids: list[int]) -> Paper:
-    day = _lock_day(db, day_id)
+    day = availability.lock_day(db, day_id)
     _check_allowed(db, day, batch_ids)
-    _check_free(db, batch_ids, day.held_on)
+    availability.check_batches(db, batch_ids, day.held_on)
     paper = Paper(exam_day_id=day.id, **values)
     with crud.saving(db):
         db.add(paper)
@@ -187,9 +201,9 @@ def update_paper(
 ) -> Paper:
     """Without batch_ids, the batches stay the same."""
     if batch_ids is not None:
-        day = _lock_day(db, paper.exam_day_id)
+        day = availability.lock_day(db, paper.exam_day_id)
         _check_allowed(db, day, batch_ids)
-        _check_free(db, batch_ids, day.held_on, Paper.id != paper.id)
+        availability.check_batches(db, batch_ids, day.held_on, Paper.id != paper.id)
     with crud.saving(db):
         for field, value in values.items():
             setattr(paper, field, value)
@@ -205,50 +219,8 @@ def _add_batches(db: Session, paper: Paper, batch_ids: list[int]) -> None:
     )
 
 
-def _lock_day(db: Session, day_id: int) -> ExamDay:
-    """Make others wait, so the date can't move while we add papers to it."""
-    day = db.scalar(
-        select(ExamDay)
-        .where(ExamDay.id == day_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if day is None:
-        raise NotFoundError("ExamDay not found.")
-    return day
-
-
 def _check_allowed(db: Session, day: ExamDay, batch_ids: list[int]) -> None:
     exam = db.get(Exam, day.exam_id)
     allowed = {batch["id"] for batch in list_batches(db, exam)}
     if not allowed.issuperset(batch_ids):
         raise BadRequestError("One of these batches can't sit this exam.")
-
-
-def _check_free(db: Session, batch_ids: list[int], held_on: date, *others) -> None:
-    """Refuse a second paper on the same date, even one in another exam."""
-    # Lock the batches until we finish. Otherwise two admins could each add a
-    # paper for the same batch at the same moment. The fixed order prevents two
-    # requests from waiting for each other forever.
-    db.execute(
-        select(Batch.id)
-        .where(Batch.id.in_(batch_ids))
-        .order_by(Batch.id)
-        .with_for_update()
-    )
-    taken = db.execute(
-        select(Course.code, Batch.intake_year, Paper.subject)
-        .select_from(PaperBatch)
-        .join(Paper, PaperBatch.paper_id == Paper.id)
-        .join(ExamDay, Paper.exam_day_id == ExamDay.id)
-        .join(Batch, PaperBatch.batch_id == Batch.id)
-        .join(Course, Batch.course_id == Course.id)
-        .where(PaperBatch.batch_id.in_(batch_ids), ExamDay.held_on == held_on, *others)
-        .order_by(Course.code)
-        .limit(1)
-    ).first()
-    if taken:
-        code, year, subject = taken
-        raise ConflictError(
-            f"{code} {year} intake already has a paper on this date: {subject}."
-        )

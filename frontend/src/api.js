@@ -55,6 +55,22 @@ export const deleteItem = (path, id) =>
 
 export const getRoutine = (examId) => request(`exams/${examId}/routine`)
 
+export const getExamDay = (dayId) => request(`exam-days/${dayId}`)
+
+export const saveDayRooms = (dayId, roomIds) =>
+  request(`exam-days/${dayId}/rooms`, { method: 'PUT', body: { room_ids: roomIds } })
+
+export const getPlan = (dayId) => request(`exam-days/${dayId}/plan`)
+
+export const makePlan = (dayId, settings) =>
+  request(`exam-days/${dayId}/plan`, { method: 'PUT', body: settings })
+
+export const deletePlan = (dayId) =>
+  request(`exam-days/${dayId}/plan`, { method: 'DELETE' })
+
+export const getPlanRoom = (dayId, roomId) =>
+  request(`exam-days/${dayId}/plan/rooms/${roomId}`)
+
 export const listExamBatches = (examId) => request(`exams/${examId}/batches`)
 
 export const getPaperStudents = (paperId) => request(`papers/${paperId}/students`)

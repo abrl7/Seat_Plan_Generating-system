@@ -5,11 +5,13 @@ from app.models.accounts import LoginSession, Role, User
 from app.models.exams import (
     Exam,
     ExamDay,
+    ExamDayRoom,
     ExamKind,
     Paper,
     PaperBatch,
     PaperResit,
 )
+from app.models.plans import PlanRoom, SeatAssignment, SeatPlan
 from app.models.students import Student
 from app.models.venues import Bench, Building, Room
 
@@ -21,14 +23,18 @@ __all__ = [
     "Department",
     "Exam",
     "ExamDay",
+    "ExamDayRoom",
     "ExamKind",
     "Faculty",
     "LoginSession",
     "Paper",
     "PaperBatch",
     "PaperResit",
+    "PlanRoom",
     "Role",
     "Room",
+    "SeatAssignment",
+    "SeatPlan",
     "Section",
     "Student",
     "User",

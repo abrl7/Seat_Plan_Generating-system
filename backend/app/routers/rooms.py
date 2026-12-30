@@ -48,7 +48,15 @@ def update_room(
 @router.delete("/{room_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_room(room_id: PathId, user: CurrentUser, db: DbSession) -> None:
     permissions.get_row(db, user, Room, room_id)
-    crud.delete_row(db, Room, room_id, in_use="This room is still in use.")
+    crud.delete_row(
+        db,
+        Room,
+        room_id,
+        in_use=(
+            "An exam date or its seat plan uses this room. Remove it from the date, "
+            "then make the plan again."
+        ),
+    )
 
 
 @router.get("/{room_id}/layout")

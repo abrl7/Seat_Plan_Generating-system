@@ -62,5 +62,8 @@ def delete_student(student_id: PathId, user: CurrentUser, db: DbSession) -> None
         db,
         Student,
         student_id,
-        in_use="This student is resitting a paper. Remove them from it first.",
+        in_use=(
+            "This student is resitting a paper or has a seat in a plan. "
+            "Mark them as left instead."
+        ),
     )

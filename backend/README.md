@@ -89,7 +89,7 @@ pgAdmin.
 |---|---|
 | Start the API | `.venv/bin/uvicorn app.main:app --reload` |
 | Create a super admin | `.venv/bin/python -m app.create_admin` |
-| Add about 2,000 made-up students | `.venv/bin/python -m app.manage_test_data create` |
+| Add about 2,000 made-up students and 12 rooms | `.venv/bin/python -m app.manage_test_data create` |
 | Remove them again | `.venv/bin/python -m app.manage_test_data remove` |
 | Run all tests | `.venv/bin/python -m pytest` |
 | Run one test file | `.venv/bin/python -m pytest tests/test_auth.py` |
@@ -170,9 +170,13 @@ The files worth knowing:
 | `app/services/academic.py` | Batch and section rules |
 | `app/services/students.py` | Searching students, one page at a time |
 | `app/services/student_import.py` | Checking and importing a CSV file |
-| `app/services/test_data.py` | The made-up students and their Test Faculty |
+| `app/services/test_data.py` | The made-up students and rooms of the Test Faculty |
 | `app/services/exams.py` | Exam rules, the routine, and one paper per batch per date |
 | `app/services/sittings.py` | Who sits a paper, resitting students, and clashes |
+| `app/services/seating.py` | The seating engine. It knows nothing about the database |
+| `app/services/plans.py` | Collects what the engine needs, and stores and reads plans |
+| `app/services/availability.py` | Stops a batch or room from being used twice on one date |
+| `app/services/exam_rooms.py` | The rooms of an exam date |
 | `app/services/layouts.py` | Reading and saving a room's benches |
 | `app/services/crud.py` | Create, update and delete steps that tables share, and the messages for duplicates |
 | `app/security.py` | Password hashing and login tokens |
@@ -207,10 +211,16 @@ The files worth knowing:
   `layout_version`. A save based on an older version is refused.
 - An internal exam has a faculty and takes only its batches. A board exam has none
   and takes any batch. Only super admins see board exams.
-- A batch sits at most one paper per date, across all exams. `_check_free` in
-  `services/exams.py` makes sure of it.
+- On one date, a batch sits at most one paper, and a room is used by at most one
+  exam. `services/availability.py` checks both, across all exams.
 - Deleting an exam date deletes its papers. An exam with dates can't be deleted, nor
   can a batch with papers.
+- An exam date has at most one seat plan, and a new one replaces it.
+- A plan keeps its own copy of the benches, so later changes to a room don't alter it.
+- A plan stores a fingerprint of the students, papers and benches it was made from. If
+  today's is different, the plan is out of date. See `PlanInput` in `services/plans.py`.
+- The same input always gives the same plan, because the engine uses nothing random.
+- A student or room in a seat plan can't be deleted.
 - Papers store their batches and resitting students. The full list is worked out when
   asked, so it is never out of date.
 - Two papers on one date for one student is a warning, not an error. Only resitting
@@ -236,7 +246,9 @@ The files worth knowing:
 faculties → departments → courses → batches → sections → students
     ├────── buildings → rooms → benches
     ├────── exams → exam_days → papers → paper_batches → batches
-    │                             └──── paper_resits → students
+    │                    │        └──── paper_resits → students
+    │                    ├── exam_day_rooms → rooms
+    │                    └── seat_plans → plan_rooms → seat_assignments → students
     └────── users → sessions
 ```
 
@@ -247,6 +259,10 @@ faculties → departments → courses → batches → sections → students
 | `buildings`, `rooms` | Where exams happen |
 | `benches` | Each bench's position, number of seats and whether it is broken |
 | `exams`, `exam_days`, `papers` | An exam, its dates, and the papers on each date |
+| `exam_day_rooms` | Which rooms each exam date uses |
+| `seat_plans` | The settings and fingerprint of each plan |
+| `plan_rooms` | The rooms of a plan, with a copy of their benches |
+| `seat_assignments` | Which student sits in which seat |
 | `paper_batches` | Which batches sit each paper |
 | `paper_resits` | Which other students resit it |
 | `users` | Admin accounts |
@@ -283,6 +299,10 @@ The rest:
 | `GET /api/exams/5/routine` | All dates, papers and batches of an exam |
 | `GET /api/exams/5/batches` | The batches that can sit it |
 | `POST /api/exam-days`, `PATCH` and `DELETE /api/exam-days/5` | Add, move or delete a date |
+| `GET /api/exam-days/5` | A date with its papers, and the rooms it could use |
+| `PUT /api/exam-days/5/rooms` | Replace the rooms of a date |
+| `GET`, `PUT` and `DELETE /api/exam-days/5/plan` | Read, make or delete the seat plan |
+| `GET /api/exam-days/5/plan/rooms/2` | One room of the plan, with every student |
 | `POST /api/papers`, `PATCH` and `DELETE /api/papers/5` | Add, change or delete a paper |
 | `GET /api/papers/5/students` | Everyone sitting a paper, resits first |
 | `POST /api/papers/5/resits`, `DELETE /api/papers/5/resits/7` | Add or remove a resitting student |
@@ -355,6 +375,9 @@ real data is safe. If that database doesn't exist, create it. This asks for the
 | `test_students.py` | Student rules, search, pages and the test data |
 | `test_student_import.py` | CSV import, with many kinds of broken files |
 | `test_exams.py` | Exams, dates, papers and who can sit them |
+| `test_exam_rooms.py` | Rooms for a date |
+| `test_seating.py` | The seating engine, without a database |
+| `test_plans.py` | Making, storing and reading seat plans |
 | `test_sittings.py` | Resits, student lists and clashes |
 | `test_venues.py` | Building and room rules |
 | `test_layouts.py` | Saving bench layouts, including two admins at once |

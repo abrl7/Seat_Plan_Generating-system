@@ -91,3 +91,16 @@ class PaperResit(Base):
     student_id: Mapped[int] = mapped_column(
         ForeignKey("students.id", ondelete="RESTRICT"), primary_key=True, index=True
     )
+
+
+class ExamDayRoom(Base):
+    """A room used on an exam date."""
+
+    __tablename__ = "exam_day_rooms"
+
+    exam_day_id: Mapped[int] = mapped_column(
+        ForeignKey("exam_days.id", ondelete="CASCADE"), primary_key=True
+    )
+    room_id: Mapped[int] = mapped_column(
+        ForeignKey("rooms.id", ondelete="RESTRICT"), primary_key=True, index=True
+    )

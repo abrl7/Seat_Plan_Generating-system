@@ -64,16 +64,7 @@ def read_paper(db: Session, paper: Paper) -> dict:
     day = db.get(ExamDay, paper.exam_day_id)
     exam = db.get(Exam, day.exam_id)
 
-    resit_ids = select(PaperResit.student_id).where(PaperResit.paper_id == paper.id)
-    batch_ids = select(PaperBatch.batch_id).where(PaperBatch.paper_id == paper.id)
-    # Resitting students who have left stay in this list, so they can be removed.
-    resits = _list_students(db, Student.id.in_(resit_ids))
-    students = _list_students(
-        db,
-        Batch.id.in_(batch_ids),
-        Student.is_active,
-        Student.id.not_in(resit_ids),
-    )
+    resits, students = _list_sitting(db, paper)
     return {
         "id": paper.id,
         "exam_day_id": paper.exam_day_id,
@@ -90,6 +81,27 @@ def read_paper(db: Session, paper: Paper) -> dict:
             if paper.id in clash["paper_ids"]
         ],
     }
+
+
+def list_in_seat_order(db: Session, paper: Paper) -> list[int]:
+    """The ids of everyone who needs a seat. Resitting students come first."""
+    resits, students = _list_sitting(db, paper)
+    return [student["id"] for student in resits + students if student["is_active"]]
+
+
+def _list_sitting(db: Session, paper: Paper) -> tuple[list[dict], list[dict]]:
+    """The resitting students of a paper, and those of its batches."""
+    resit_ids = select(PaperResit.student_id).where(PaperResit.paper_id == paper.id)
+    batch_ids = select(PaperBatch.batch_id).where(PaperBatch.paper_id == paper.id)
+    # Resitting students who have left stay in this list, so they can be removed.
+    resits = _list_students(db, Student.id.in_(resit_ids))
+    students = _list_students(
+        db,
+        Batch.id.in_(batch_ids),
+        Student.is_active,
+        Student.id.not_in(resit_ids),
+    )
+    return resits, students
 
 
 def _list_students(db: Session, *filters) -> list[dict]:

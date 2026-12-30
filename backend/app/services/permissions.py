@@ -70,5 +70,6 @@ def list_rows[Row: Base](
 def get_row[Row: Base](db: Session, user: User, model: type[Row], row_id: int) -> Row:
     row = db.scalar(allowed(user, model).where(model.id == row_id))
     if row is None:
-        raise NotFoundError(f"{model.__name__} not found.")
+        name = "Exam date" if model is ExamDay else model.__name__
+        raise NotFoundError(f"{name} not found.")
     return row

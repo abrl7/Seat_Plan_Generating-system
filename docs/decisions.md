@@ -275,3 +275,50 @@ in one place wouldn't be enough. Making a seat plan will need it fixed.
 That is a few students instead of thousands.
 **Alternative:** compare every student's papers, which is simpler to explain but
 slower.
+
+## 44. Rooms are chosen for a whole date (2026-12-30)
+**Choice:** the admin chooses rooms for a date, not for each paper.
+**Why:** papers will be mixed inside a room, so that neighbours have different ones.
+**Alternative:** rooms per paper, which would put the same paper side by side.
+
+## 45. One exam per room per date (2026-12-30)
+**Choice:** a room used by one exam can't be chosen by another on that date. The
+app shows which exam uses it, even a board exam that a faculty admin can't open.
+**Why:** there is one shift per day, and each plan must know that its seats are free.
+Without the name, the admin wouldn't know whom to ask.
+**Alternative:** share a room between two exams, which would need one plan for both.
+
+## 46. Too few seats is a warning at this step (2026-12-30)
+**Choice:** rooms can be saved even when seats are missing.
+**Why:** the admin may still be adding rooms or waiting for students to be imported.
+Making the seat plan will require enough seats.
+**Alternative:** refuse to save, which gets in the way of unfinished work.
+
+## 47. The seating engine is separate from the database (2026-12-30)
+**Choice:** `services/seating.py` gets plain lists and returns seats.
+**Why:** it can be tested in many situations in under a second, and changed without
+touching the rest of the app.
+**Alternative:** let it read the database itself, which makes every test slower and
+harder to write.
+
+## 48. Greedy first, then repair (2026-12-30)
+**Choice:** give each seat the best paper at that moment, then swap seats while that
+breaks fewer rules.
+**Why:** it is short and fast (2,000 students in about 0.01 seconds), and with the
+default rules it kept papers apart in every test where we expected that to be possible.
+It doesn't promise the best possible plan, especially with very strict rules.
+**Alternative:** a constraint solver such as OR-Tools. It can prove a plan is the best,
+but it is a big extra dependency and can take much longer.
+
+## 49. "Never" can still be broken as a last resort (2026-12-30)
+**Choice:** if everyone fits but a rule can't be kept, make the plan and show each
+problem. If there aren't enough seats, make no plan.
+**Why:** the admin can judge a plan with a few problems, or add a room. A student
+without a seat is never acceptable.
+**Alternative:** refuse, which leaves the admin with nothing to look at.
+
+## 50. A plan is stored, and only warns when it is out of date (2026-12-30)
+**Choice:** store every seat and a copy of the benches, and compare a fingerprint.
+**Why:** students must be able to trust a seat they were told. It may never move
+because someone edited a room or added a student.
+**Alternative:** work it out each time, as we do for student lists.

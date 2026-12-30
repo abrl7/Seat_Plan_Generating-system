@@ -5,10 +5,12 @@ import { STRUCTURE_LEVELS, VENUE_LEVELS } from './levels.js'
 import StudentList from './components/StudentList.jsx'
 import AdminAccounts from './pages/AdminAccounts.jsx'
 import ChangePassword from './pages/ChangePassword.jsx'
+import ExamDay from './pages/ExamDay.jsx'
 import Exams from './pages/Exams.jsx'
 import Explorer from './pages/Explorer.jsx'
 import Login from './pages/Login.jsx'
 import PaperStudents from './pages/PaperStudents.jsx'
+import PlanRoom from './pages/PlanRoom.jsx'
 import RoomLayout from './pages/RoomLayout.jsx'
 import SectionStudents from './pages/SectionStudents.jsx'
 import { UserContext } from './useUser.js'
@@ -87,6 +89,8 @@ export default function App() {
                 />
               }
             />
+            <Route path="/exams/days/:dayId/rooms/:roomId" element={<PlanRoom />} />
+            <Route path="/exams/days/:dayId" element={<ExamDay />} />
             <Route path="/exams/papers/:paperId" element={<PaperStudents />} />
             <Route path="/exams/*" element={<Exams />} />
             <Route path="/students" element={<StudentList />} />

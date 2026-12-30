@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from test_permissions import a, admin_a, b  # noqa: F401  (fixtures)
 
 from app.errors import ConflictError, NotFoundError
-from app.models import Faculty, Student
+from app.models import Building, Faculty, Student
 from app.services.test_data import create_test_data, remove_test_data
 
 
@@ -157,21 +157,22 @@ def test_faculty_admin_stays_in_own_faculty(client, admin_a, add, a, b):  # noqa
 
 def test_test_data_can_be_created_and_removed(client, db, add, a):
     add(a["sections"], "REAL")
-    count = create_test_data(db)
+    count, rooms = create_test_data(db)
     assert 1500 < count < 3000
+    assert rooms == 12
     emails = db.scalars(select(Student.email).where(Student.email.is_not(None)))
     assert all(email.endswith("@example.com") for email in emails)
     with pytest.raises(ConflictError):
         create_test_data(db)
 
-    assert remove_test_data(db) == count
+    assert remove_test_data(db) == (count, rooms)
     assert rolls(client) == ["REAL"]
     with pytest.raises(NotFoundError):
         remove_test_data(db)
 
 
 def test_removing_test_data_never_takes_your_own_students(client, db, add):
-    count = create_test_data(db)
+    count, _ = create_test_data(db)
     section_id = db.scalar(select(Student.section_id).limit(1))
     # All test sessions share one connection. Without this commit, the rollback
     # below would also undo the student added here.
@@ -181,3 +182,26 @@ def test_removing_test_data_never_takes_your_own_students(client, db, add):
         remove_test_data(db)
     assert db.scalar(select(func.count()).select_from(Student)) == count + 1
     assert db.scalar(select(Faculty.id).where(Faculty.code == "TEST"))
+
+
+def test_missing_test_rooms_are_added_without_touching_the_rest(client, db):
+    count, rooms = create_test_data(db)
+    building_id = db.scalar(select(Building.id).where(Building.code == "TEST"))
+    db.commit()
+    for room in client.get("/api/rooms").json():
+        assert client.delete(f"/api/rooms/{room['id']}").status_code == 204
+    assert client.delete(f"/api/buildings/{building_id}").status_code == 204
+
+    assert create_test_data(db) == (0, rooms)
+    assert db.scalar(select(func.count()).select_from(Student)) == count
+
+
+def test_removing_test_data_never_takes_your_own_rooms(client, db):
+    create_test_data(db)
+    building_id = db.scalar(select(Building.id).where(Building.code == "TEST"))
+    db.commit()
+    room = {"building_id": building_id, "name": "MINE", "floor": 0}
+    assert client.post("/api/rooms", json=room).status_code == 201
+    with pytest.raises(ConflictError):
+        remove_test_data(db)
+    assert len(client.get("/api/rooms").json()) == 13

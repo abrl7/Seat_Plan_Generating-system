@@ -1,12 +1,22 @@
 """Reading and saving the benches of a room."""
 
-from sqlalchemy import delete, select
+from sqlalchemy import ScalarSelect, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError
 from app.models import Bench, Room
 from app.schemas.venues import LayoutRead, LayoutUpdate
 from app.services import crud
+
+
+def usable_seats() -> ScalarSelect:
+    """Counts a room's seats inside a query on rooms. Broken benches don't count."""
+    return (
+        select(func.coalesce(func.sum(Bench.seats), 0))
+        .where(Bench.room_id == Room.id, Bench.is_broken.is_(False))
+        .correlate(Room)
+        .scalar_subquery()
+    )
 
 
 def read_layout(db: Session, room: Room) -> LayoutRead:

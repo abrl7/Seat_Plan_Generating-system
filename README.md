@@ -3,10 +3,11 @@
 A web app that helps a university seat students fairly during exams and tells
 each student where to sit, replacing the notice board.
 
-> **Status: Phase 5.** Admins can log in, manage the university structure and
+> **Status: Phase 6.** Admins can log in, manage the university structure and
 > buildings, set up each classroom bench by bench, import students from a CSV file,
-> and enter an exam's routine with its resitting students. Everything else below is
-> planned. The app isn't ready for a public server until Phase 9.
+> enter an exam's routine, choose rooms for each date, and make seat plans.
+> Publishing, printing and emails are planned. The app isn't ready for a public
+> server until Phase 9.
 
 **Coming back after a break?** The [backend guide](backend/README.md) covers starting
 the app, creating a super admin, forgotten passwords and database changes.
@@ -132,7 +133,8 @@ turns `007` into `7`, which the app can't notice.
 **Never put real student lists in this folder.** Git ignores `.csv` and Excel files
 here as a safety net, but keep the real ones somewhere else.
 
-To try the app with about 2,000 made-up students in a separate Test Faculty:
+To try the app with about 2,000 made-up students and 12 rooms in a separate Test
+Faculty:
 
 ```bash
 cd backend && .venv/bin/python -m app.manage_test_data create
@@ -148,15 +150,39 @@ Use `remove` instead of `create` to delete them again.
 3. Add the papers of each date, and choose the batches sitting each one. Courses
    with the same question paper share one paper.
 
-4. Open a paper to see everyone sitting it. Add **resitting students** there, by roll
+4. Open a date to choose its rooms. The app compares their seats with the number of
+   students.
+5. Open a paper to see everyone sitting it. Add **resitting students** there, by roll
    number or name. They are listed first.
 
 - The routine shows a **warning** when a student has two papers on one date, for
   example a resit and their own batch's paper.
+- A room can be used by only one exam per date. Internal exams use their faculty's
+  own buildings, and board exams can use any.
 - A batch can sit only one paper per date, also across different exams.
 - The number of students updates by itself when students are added or leave.
 - An exam's kind and faculty can't be changed later. Create a new exam instead.
 - Dates use the international calendar (AD).
+
+## Seat plans
+
+1. Open an exam date, choose enough rooms and press **Save**.
+2. Under **Seat plan**, choose the rules and press **Make the seat plan**.
+3. Open a room to see who sits where.
+
+| Setting | What it does |
+|---|---|
+| Seat students | The path taken through the room: column by column, row by row, zigzag (every second row runs backwards) or block by block (the benches between two aisles) |
+| Same paper side by side, in front or behind, diagonally | **Never** is broken only if a student would otherwise have no seat. **Avoid** gives way more easily. **Allow** ignores it |
+| Seats on a bench | Use every seat, or leave a gap between students |
+| Rooms | Use as few as possible, or spread students over all chosen rooms |
+
+- Students keep the order of the list, with resitting ones first.
+- If a rule can't be kept, the app still makes the plan, and marks the students with a
+  red frame. More rooms or more different papers help.
+- It makes no plan if there are too few seats, or if a student has two papers that day.
+- A plan doesn't change by itself. If students, papers, rooms or benches change later,
+  the app says that the plan is out of date.
 
 ## Setting up a classroom
 
@@ -229,7 +255,7 @@ backend/
     errors.py      Errors that become responses such as 404 and 409
     security.py    Password hashing and login tokens
     create_admin.py  Creates a super admin from the Terminal
-    manage_test_data.py  Adds or removes made-up students
+    manage_test_data.py  Adds or removes made-up students and rooms
     models/        Database tables
     schemas/       What the API accepts and returns
     services/      Rules and database work
@@ -241,6 +267,8 @@ frontend/
     api.js         All calls to the backend
     levels.js      Describes the levels, such as faculty, building and room
     dates.js       Shows dates and times
+    routine.js     Counts the students of papers and dates
+    seatPlan.js    Prepares a room of a seat plan for drawing
     layout.js      The classroom grid: painting, copying, labels and totals
     layoutDraft.js Keeps unsaved classroom changes in the browser
     pages/
@@ -288,7 +316,7 @@ least one section, so a new batch starts with Section A.
 3. Buildings, rooms and the classroom editor (done)
 4. Students and CSV import (done)
 5. Exams, papers and resitting students (done)
-6. Seating engine
+6. Rooms for each date and the seating engine (done)
 7. Review, publish, print and Excel export
 8. Email notifications
 9. Deployment

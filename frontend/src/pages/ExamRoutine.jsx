@@ -10,19 +10,24 @@ import ClashWarning from '../components/ClashWarning.jsx'
 import ItemForm from '../components/ItemForm.jsx'
 import ItemRow from '../components/ItemRow.jsx'
 import { formatDate } from '../dates.js'
+import { seatText } from '../layout.js'
+import { countDay, countPaper, studentText } from '../routine.js'
 
-const countStudents = (batches) =>
-  batches.reduce((total, batch) => total + batch.student_count, 0)
-// Resitting students are added one by one, on top of the batches.
-const countPaper = (paper) => countStudents(paper.batches) + paper.resit_count
-const studentText = (count) => (count === 1 ? '1 student' : `${count} students`)
 const batchName = (batch) => `${batch.course_code} ${batch.intake_year}`
 
 const DAY_LEVEL = {
   fields: [{ name: 'held_on', label: 'Date', type: 'date' }],
   describe: (day) => formatDate(day.held_on),
   details: (day) =>
-    studentText(day.papers.reduce((total, paper) => total + countPaper(paper), 0)),
+    [
+      studentText(countDay(day)),
+      day.room_count === 0
+        ? 'no rooms yet'
+        : `${seatText(day.seat_count)} in ${day.room_count === 1 ? '1 room' : `${day.room_count} rooms`}`,
+      day.room_count > 0 && day.seat_count < countDay(day) && 'not enough seats',
+    ]
+      .filter(Boolean)
+      .join(' · '),
   deleteNote: 'Its papers will be deleted too.',
 }
 
@@ -70,7 +75,10 @@ export default function ExamRoutine({ item: exam }) {
   return (
     <section>
       <h2>Routine</h2>
-      <p className="hint">Open a paper to see its students or add resitting ones.</p>
+      <p className="hint">
+        Open a date to choose its rooms. Open a paper to see its students or add resitting
+        ones.
+      </p>
       {error && (
         <p className="error" role="alert">
           {error} <button onClick={() => save(() => {})}>Try again</button>
@@ -85,6 +93,7 @@ export default function ExamRoutine({ item: exam }) {
               key={day.id}
               level={DAY_LEVEL}
               canEdit
+              linkTo={() => `/exams/days/${day.id}`}
               item={day}
               onUpdate={(id, changes) => save(() => updateItem('exam-days', id, changes))}
               onDelete={(id) => save(() => deleteItem('exam-days', id))}

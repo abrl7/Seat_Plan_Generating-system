@@ -93,6 +93,8 @@ class Clash(BaseModel):
 class RoutineDay(ExamDayRead):
     papers: list[RoutinePaper]
     clashes: list[Clash]
+    room_count: int
+    seat_count: int
 
 
 class ResitCreate(RequestModel):
@@ -118,3 +120,24 @@ class PaperStudents(PaperRead):
     resits: list[PaperStudent]
     students: list[PaperStudent]
     clashes: list[Clash]
+
+
+class DayRoom(BaseModel):
+    id: int
+    name: str
+    floor: int
+    building_name: str
+    building_code: str
+    seat_count: int
+    is_chosen: bool
+    used_by: str | None  # another exam that uses the room on this date
+
+
+class DayDetails(RoutineDay):
+    exam_name: str
+    rooms: list[DayRoom]
+
+
+class DayRoomsUpdate(RequestModel):
+    # An empty list removes all rooms.
+    room_ids: Annotated[list[RowId], Field(max_length=1000)]

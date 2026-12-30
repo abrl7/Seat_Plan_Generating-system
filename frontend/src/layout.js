@@ -82,9 +82,9 @@ export const addEmptyColumn = onColumns(addEmptyRow)
 export const removeColumn = onColumns(removeRow)
 
 // 0 -> A, 25 -> Z, 26 -> AA
-function letters(index) {
+export function letterFor(index) {
   const last = String.fromCharCode(65 + (index % 26))
-  return index < 26 ? last : letters(Math.floor(index / 26) - 1) + last
+  return index < 26 ? last : letterFor(Math.floor(index / 26) - 1) + last
 }
 
 // Labels as printed on a seat plan: A1, A2, B1. Gaps get no number and empty
@@ -93,7 +93,7 @@ export function labelGrid(grid) {
   let lettersUsed = 0
   return grid.map((row) => {
     if (!row.some(Boolean)) return { letter: null, cells: row.map(() => null) }
-    const letter = letters(lettersUsed++)
+    const letter = letterFor(lettersUsed++)
     let number = 0
     return { letter, cells: row.map((cell) => (cell ? `${letter}${++number}` : null)) }
   })

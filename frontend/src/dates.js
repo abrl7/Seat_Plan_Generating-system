@@ -18,3 +18,7 @@ export function formatTime(time) {
     minute: '2-digit',
   })
 }
+
+// A moment in time, such as "2027-01-05T09:30:00Z", in the reader's own time zone.
+export const formatMoment = (text) =>
+  new Date(text).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
